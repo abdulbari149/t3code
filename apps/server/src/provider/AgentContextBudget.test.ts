@@ -69,6 +69,7 @@ import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
 import * as ServerBrowser from "../preview/ServerBrowser.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
+import * as DesignBoardStore from "../design/DesignBoardStore.ts";
 import * as ProjectEnrichmentService from "../project/ProjectEnrichmentService.ts";
 import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
@@ -273,6 +274,7 @@ const layerGitAndProjectService = RuntimeLayer.layerProjectService.pipe(
 const layerPullRequestsAndIssues = Layer.mergeAll(
   PullRequestService.layer,
   IssueService.layer,
+  DesignBoardStore.layer,
 ).pipe(Layer.provideMerge(layerGitAndProjectService));
 
 const layerGit = Layer.mergeAll(GitManager.layer, PullRequestReviewGuideService.layer).pipe(

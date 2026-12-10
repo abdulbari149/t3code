@@ -1579,6 +1579,26 @@
       }
     ]
   ],
+  "04192565c1442787": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read a design board ", ["count"], " time"],
+        "other": ["Read a design board ", ["count"], " times"]
+      }
+    ]
+  ],
+  "0e98bf79e1ea54cd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read a design board ", ["count"], " time"],
+        "other": ["Tried to read a design board ", ["count"], " times"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",
@@ -6359,6 +6379,9 @@
   "e11e974339bb75ad": "エージェントが T3 Code の問題を調査し、Issue の作成を手伝います",
   "f6386ab1adfc0f0a": "現在のスレッド内を検索",
   "0a11016604287688": "ブラウザーでページ内を検索",
+  "d619c04da6f2fed5": "Open design board",
+  "f04514a1f67e3a04": "Sketch screens for this project, then hand them to the agent to build",
+  "b6e389b4abe1f39b": "New design page",
   "1e4799a24780496c": "プロンプトのリンクをコピー",
   "e7c030ee935e6eff": "リポジトリとモデルを含むプロンプトのリンクをコピー",
   "646a8bc95b317f8c": "スレッドをコピー",
@@ -7378,6 +7401,7 @@
   "1764defd1d3b1deb": "デバイス",
   "c3117cc485d775d5": "iOS シミュレーターまたは Android エミュレーターを表示します。",
   "e00d3a5841d2ccdc": "このスレッドの作業を続けたまま、別の質問をします。",
+  "809a835bea5815d0": "Design",
   "39727ba5f67a4a40": [["label"], " のスレッド"],
   "f95dc5670367329e": "承認が必要",
   "89d8a5ccb300286d": "入力が必要",
@@ -11450,6 +11474,10 @@
   "923433741e1c10a2": "接続済み",
   "55deb73d09aefc3a": "承認を待っています…",
   "54749e4dbf685fcb": "再接続しています…",
+  "ed69b1129fb9d86a": ["Frame ", ["count"]],
+  "4792f662c596e478": "Design canvas",
+  "04299e603e2930ba": "canvas",
+  "666b8e27958539f7": "Edit text",
   "98d972592024c01a": "リンクを開けませんでした",
   "66c2203e8ec53f5e": "バックエンドを追加できませんでした",
   "54012076139dd46f": "バックエンドを追加できませんでした。",
@@ -11697,6 +11725,140 @@
   "2bccae03f036416f": "シミュレーター",
   "48c33209546ba35a": "エミュレーター",
   "6e5333e2ae0c75fd": "外観",
+  "48a095bd31c93738": "Op",
+  "36c30a9a67d6f686": "Layer opacity",
+  "4b3218a1354dd9a7": "Blend mode",
+  "d8331ab6b65b3c91": "Shape",
+  "edfd9b843c732080": "Sd",
+  "ce17a92b1d567fa6": "Sides",
+  "90901763bcb0733a": "In",
+  "9fa251b89ba5eb23": "Star inner radius",
+  "b72e8f72cbb9e9b3": "Start",
+  "65ae1d201eebbc6c": "End",
+  "046bf35ccb0a085e": "Image fit",
+  "66f9f1fc08d1cb1a": "Fill",
+  "ddeccc2be97d40be": "Fit",
+  "e698112ad970ea50": "Crop",
+  "061b2664606d9b8c": "Fill",
+  "5b84d00ed54a51c4": "Add fill",
+  "3f9d11c226deb3e7": "Export",
+  "19a55272639f5724": "Export scale",
+  "d340bb55e60eb37c": [["scale"], "× scale"],
+  "5d5d452bbc1e1927": "PNG",
+  "0c5c8ec1e9f95ba8": "Design properties",
+  "45082ff7a01740d8": [["action"], " (to selection)"],
+  "723e0a3806ac40ea": [["action"], " (contents of group)"],
+  "bf3e0055663fb824": [["action"], " (to parent frame)"],
+  "7e3a3d2c336f7331": "Select 2+ layers, or put this inside a frame, to align",
+  "4c935cd3bf3439c8": "Select 3+ layers to distribute",
+  "5e4ba6ce03a0548c": "Group",
+  "f871bbe3acab5bf4": "Ungroup",
+  "1e13b66913042a86": "Frame selection",
+  "cc550c5da22a4238": "Stack layout",
+  "f6f9d34830e47821": "Align",
+  "a6513a124bdb069d": "Align left",
+  "9d274b0a3a5e1f0c": "Align horizontal centers",
+  "987d9531ec03187e": "Align right",
+  "83fbe41c0347da19": "Align top",
+  "653e6dedec112e5e": "Align vertical centers",
+  "63412795cea46956": "Align bottom",
+  "7b6c91cf12dc748c": "Distribute",
+  "9ee9e2e34986f8de": "Distribute horizontally",
+  "268e34bfbdd2c8b9": "Distribute vertically",
+  "870f6d8ada14f7bb": "Selection",
+  "021e52b0a76d05d4": "Top left radius",
+  "6a2831d3d401ca76": "Top right radius",
+  "48e234386e1f7f0f": "Bottom right radius",
+  "7114f696b270b403": "Bottom left radius",
+  "52bb5d23cd075779": "Corner radius",
+  "2f14bed9b2c13e5d": "Edit each corner",
+  "8878c1511e3f0790": "Add stack layout",
+  "84e6401827f3a88c": "Stack direction",
+  "08b20371857b92c6": "Row",
+  "a8aa3b4c58441c9f": "Column",
+  "39051e4b795c75b5": "Wrap",
+  "baaa84a9344b2038": "Remove stack layout",
+  "1539d55615613368": "Gap",
+  "b3392286810740f5": "Gap",
+  "d1b5c41e3c9938a1": "Top padding",
+  "a0d82515b7d06223": "Right padding",
+  "9696f3e902c3a253": "Bottom padding",
+  "d0bdd64797cd7e73": "Left padding",
+  "525a222c6107960e": "Distribution",
+  "97fdc6241885e375": "Packed",
+  "57c7b20abd2ff754": "Space between",
+  "33c26ca69ee77122": "Stack children in a row or column with even gaps and padding.",
+  "df3824c4e724e522": "Stack alignment",
+  "b1088c7ccae0c1dd": [
+    [
+      "vertical",
+      "select",
+      {
+        "center": "Middle",
+        "other": "Bottom",
+        "start": "Top"
+      }
+    ],
+    " ",
+    [
+      "horizontal",
+      "select",
+      {
+        "center": "center",
+        "other": "right",
+        "start": "left"
+      }
+    ]
+  ],
+  "57c5926e1309b2ee": "Fixed",
+  "e0651ae4c24cc19d": "Hug",
+  "a3059bd140608935": "Fill",
+  "be9d7ec186c0959b": "Horizontal constraint",
+  "2b94062ab5034589": "Vertical constraint",
+  "f5fbdebd9d0cfc73": "Left",
+  "69e96dad1074204d": "Top",
+  "74e5d6f67adddcb2": "Right",
+  "b266af5ba2f74dba": "Bottom",
+  "3befcb5545d798ec": "Center",
+  "b2bcf310c8c532c4": "Left and right",
+  "c9c8b5fd9be43f87": "Top and bottom",
+  "22a9a5c78b55c247": "Scale",
+  "a372739287b5abac": [["label"], " cap"],
+  "80926d966f3d9550": [["label"], ": none"],
+  "4976a930d0e6e734": [["label"], ": arrow"],
+  "d8169d4623fcc7ed": [["label"], ": dot"],
+  "e6939c809785efb6": "Font weight",
+  "e4c9d455cc8bc74b": "Sz",
+  "ba5546045af86fc2": "Font size",
+  "91a2f13e2cf5bc68": "LH",
+  "e2bd47c7367a4282": "Line height",
+  "01f12e6651d2413f": "LS",
+  "12e72bb6c7bdd471": "Letter spacing",
+  "e8d8a1e75b3efff2": "Text alignment",
+  "b778b8b4c489242e": "Align text left",
+  "9fe1890a1bd8a0aa": "Center text",
+  "8e752c9a0ba26b1f": "Align text right",
+  "2b573a5a4cd61085": "Justify text",
+  "d4630487c6541bd7": "Vertical text alignment",
+  "087f8c5800c346d8": "Align text to top",
+  "97cb9a220f363403": "Align text to middle",
+  "4d9261b1f075495b": "Align text to bottom",
+  "79b03e9fec20e2b4": "Text style",
+  "f04700434c174637": "Bold",
+  "e385758f0b6eff93": "Italic",
+  "2c4acef066fdc259": "Underline",
+  "59b13d75c8811014": "Strikethrough",
+  "60282464fd3d1aad": "Letter case",
+  "3e0465c194b6720d": "Uppercase",
+  "b4ee5c6894931af3": "Lowercase",
+  "5e80c7dac9c9bfe8": "Capitalize words",
+  "862354d9c4ff978d": "Text box sizing",
+  "e4903973f3544bfc": "Grow to fit text",
+  "cda2ddf72eab251d": "Fixed width, grow down",
+  "5350e6c33c6501ac": "Fixed size",
+  "933b785734a8c964": [["title"], " ", ["index"]],
+  "e7ab3a74017baa18": "Selected layers differ.",
+  "cdaab21b8bdf92d7": "Clear all",
   "f4ae9e9654a0e0dc": "文字サイズ",
   "0b93534fb5045600": "カラーフィルター",
   "8a180a194cd718f9": "向き",
@@ -13062,9 +13224,15 @@
   "3e42814d5a07cf27": "リンク",
   "2fa87a620c5db1e0": "プルリクエストをリンク",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " が ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " へのマージを希望しています"
   ],
   "0c29d9cc83d6b7a4": "メンテナーのアクセス設定を保存できませんでした",
@@ -14525,7 +14693,14 @@
   "90084d8fffa782d8": "あなたがリンク",
   "d7ed527e069220cf": "このスレッドから作成",
   "8f6d43742110dd63": "エージェントがリンク",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "にリンク"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "にリンク"
+  ],
   "3b86a20ad2f01d95": "スタックで検出",
   "edd5611a96a67013": "除外済み",
   "3d6039f3e56f6448": "ホストの状態を待っています",
@@ -14557,8 +14732,24 @@
   "4b45e056cfaefaf6": "スレッドから除外",
   "5f029a6440de2840": "リンクされた項目を利用できません",
   "f4c3f09d10b451b3": "スレッドの環境を利用できません。",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], " 件リンク済み"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], " 件オープン"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件リンク済み"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件オープン"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "監視中: チェックの完了、コメントの追加、ブランチの競合が発生するとエージェントが起動します",
   "15a560968264b0ed": "開く",
   "a4e0e1e0bad3dcd8": "リンクされたプルリクエストはありません",
@@ -15212,7 +15403,15 @@
   "e05df18a60c4310e": "共有ポリシー",
   "1a242d5421628927": "購読した間隔が経過した後に、バックグラウンド作業を実行してよいかを制御します。",
   "77fdf9a4e5c0285d": "リモートブランチの状態をバックグラウンドで更新します。",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "秒" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "秒"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "プロバイダーの状態確認の間隔",
   "bae66b38e31db722": "プロバイダーの利用可否、バージョン、認証状態を更新します。モデルカタログの更新はプロバイダーの更新確認に従います。",
   "4105164e21ea3baf": "ホストの電源モニター",
@@ -16439,6 +16638,37 @@
   "dda62607690bac8e": "コードとターミナルには固定幅フォントが必要なため、現在のフォントを維持しました。",
   "6a328224de0502b9": "デフォルト",
   "3a6db4ed8fb7bb53": "フォントを検索…",
+  "21a424690573516d": "No fonts match.",
+  "0e2c47ccdc28e5f9": "Sans",
+  "431d6868e44a7d71": "Serif",
+  "34ec1665938799ec": "Mono",
+  "4e7eda9c97469fe6": "Display",
+  "7ccedbae49a1c579": "Handwriting",
+  "b5472d20073b3e38": "Page",
+  "3c7d6beded1dd36b": "Page background",
+  "5ce3561decbb0a96": "Select a layer to edit it. Select frames and press Build to hand them to the agent.",
+  "3bc1753aa2592a12": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " layer"],
+        "other": [["count"], " layers"]
+      }
+    ]
+  ],
+  "9ba5da0b751bfa62": "Box",
+  "b30800e23a0d1e1a": "X position",
+  "545e67c1392dc46f": "Y position",
+  "c0e127fe8a7e8a62": "Width",
+  "52f60403fce4ab23": "Height",
+  "54855a6638834c01": "Rotation",
+  "ba822670fdcdccde": "Clip content",
+  "7a57f3026100dd7f": "Sizing",
+  "ea78ff996f924f68": "Horizontal sizing",
+  "c34bb86dc222875f": "Vertical sizing",
+  "af95e3bef4aa410e": "Ignore stack layout",
+  "87908e6d5be4a8d6": "Constraints",
   "ea08337bcadd35b4": "フォントが見つかりません。",
   "552e844450a93349": "消去できるブラウザープロファイルのデータはありません。",
   "80015361e96c9fa9": "システム",
@@ -16617,6 +16847,7 @@
   "7cdfefe912b362f2": "右パネル: 閉じる",
   "f2d73578c953931c": "プルリクエスト: 番号をコピー",
   "d12fb55031575b0c": "差分: 切り替え",
+  "a13747483b9c1078": "Design: Toggle",
   "b7b65f4451c1812c": "プレビュー: 切り替え",
   "66466e3e705b50e2": "プレビュー: 再読み込み",
   "4f8c1ef245d85427": "プレビュー: 拡大",
@@ -19552,6 +19783,12 @@
   "01ae7bfcc27aa6eb": "更新のテキスト",
   "d724ac4919368a30": "更新の背景",
   "3c8d7447f0ca2b4e": [["label"], " の色相"],
+  "db7cc1c243c0537e": [["label"], " opacity"],
+  "ea01775ba70d3ece": [["label"], " hex"],
+  "a4b2bc06fabbe248": [["label"], " opacity percent"],
+  "38589793ef880af1": "Font family",
+  "b5634c146a976faf": "Mixed",
+  "54877e13497e7704": "Search fonts",
   "d4e97aac7756bb9e": [["label"], " のピッカーの 16 進数値"],
   "62f9b4da00c123a0": [["label"], " のピッカーの RGB 値"],
   "654059c6cbe0581c": [["label"], " の色を選択"],
@@ -19783,6 +20020,168 @@
   "8244be81de37ed4b": [["label"], " をエクスポート"],
   "e49961fa6e1aa29c": [["collectionLabel"], " からテーマを削除"],
   "17c9ab9aeaeaba26": [["label"], " を削除"],
+  "cda2745bea81a96e": [["label"], " type"],
+  "92825964f67cb89f": "Solid",
+  "d192d7348bfdcb72": "Linear",
+  "5586ec2ae124ff1d": "Radial",
+  "63b67d7e96cb44ec": "Image",
+  "0bf038853b742c98": "Image fill",
+  "a1714baccc7eed18": "Drop an image on the layer",
+  "c54c9f0b7e2eae26": [["label"], " angle"],
+  "2c5751ad11784752": ["Stop ", ["index"], " position"],
+  "510880cd20f8ed67": ["Stop ", ["index"], " color"],
+  "878cc2c77ab7889d": "Stroke",
+  "af68973f8c0c9ca4": "Add stroke",
+  "aaf118cda8a6a648": ["Stroke ", ["index"]],
+  "15aab1ce60366b6d": "Wd",
+  "f12505394b466552": [["label"], " width"],
+  "3d26fc4cf96e7f1c": [["label"], " position"],
+  "ce7e8cfef6786c1e": "Inside",
+  "f1e6765f8d6f3c17": "Center",
+  "f1199ce262d9975c": "Outside",
+  "f544a70e80ba5928": [["label"], " dashes"],
+  "e05076f4485f8309": "Solid",
+  "79cbce3064c36f93": "Dashed",
+  "3d77ff2df8e95203": "Dotted",
+  "3d97e22eba1f4d43": "Each side",
+  "fdbe6452126175d9": [["label"], " ends"],
+  "13b79e98888c1023": "Flat",
+  "8f34d72d982f8171": "Round",
+  "99b2ddb1d9a78a50": "Square",
+  "59c0823c040722c0": [["label"], " corners"],
+  "45b2651799f6f9f8": "Sharp corners",
+  "0193d9e76f1e2dad": "Round corners",
+  "06e2898b9c129dc2": "Beveled corners",
+  "4c0aa54a2a044b79": [["label"], " ", ["side"], " width"],
+  "49c03a625c40658d": "Effects",
+  "de493ac89289a7b5": "Add effect",
+  "91838e78606df2f0": ["Effect ", ["index"]],
+  "52d68a89eb60143b": "Drop shadow",
+  "cd23ddf331455ccf": "Inner shadow",
+  "74095d15f267a6de": "Layer blur",
+  "40553e0018aa66fd": "Background blur",
+  "3ca707c55ad329eb": [["label"], " X offset"],
+  "95aa78eafd5d0561": [["label"], " Y offset"],
+  "4958bc5f624af3d1": "Bl",
+  "1d57b4c54ceae3f8": [["label"], " blur"],
+  "4fdbcf62a07e6e8d": "Sp",
+  "7e82bd0281a3f2f7": [["label"], " spread"],
+  "f8ace3fa33b0ab82": [["label"], " color"],
+  "8296b377b04b1dde": [["label"], " radius"],
+  "fd0b2dfe12e48152": "Normal",
+  "41bfef26fe6c2343": "Multiply",
+  "ea6aeb63d82fd0bc": "Screen",
+  "db01893c3d7f517b": "Overlay",
+  "423c189c80f19571": "Darken",
+  "35e99d23cdf48848": "Lighten",
+  "d36184ff03547d2f": "Color dodge",
+  "fe0a0ec4bb4a0469": "Color burn",
+  "f1e364e91e871abd": "Hard light",
+  "b24e92c944cb0bf4": "Soft light",
+  "5476f1d9f665a242": "Difference",
+  "8e4a4eda3c0c37c0": "Exclusion",
+  "986d7f094bff018a": "Hue",
+  "63e809ff7f1aec55": "Saturation",
+  "27152f357a09c117": "Color",
+  "712b468986b34f47": "Luminosity",
+  "f609aa00caaf2be8": "Make the panel wider to design",
+  "ab62297c44064a2a": "The design board needs room for its canvas, layers and properties. Widen or maximize the panel, or open T3 Code on a larger screen.",
+  "1802a3f9be73299d": "Opening design board…",
+  "a47fb38d85722751": "The design board could not be opened",
+  "3de0656165fd1e34": "Image not added",
+  "da6cf1ab2f3528de": ["Page ", ["count"]],
+  "f891a8fe762b07a1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Frame added to the composer",
+        "other": [["count"], " frames added to the composer"]
+      }
+    ]
+  ],
+  "10ab211e06d236e6": "Some frames could not be rendered",
+  "d36775f2081ba53d": "Review the prompt, then send it to build.",
+  "3f6cd27c17336051": "Export failed",
+  "c45a4b4f9db829c4": "Paste failed",
+  "1a660e95dcae1a74": "The copied images could not be brought over from their board.",
+  "4d5de3e7c050a804": "This board has no pages",
+  "33d714524073522d": "Add a page to start designing.",
+  "b29b46c9a0d57e1f": "Add page",
+  "0b529ab9981ed697": "Pages and layers",
+  "551c7a2e98124f2a": "Pages",
+  "4c9746b528843364": "New page",
+  "595d7c0e64817087": "Layers",
+  "e1bda48b559b91d3": "Page name",
+  "41d1e0d01368e0d6": ["Page actions for ", ["name"]],
+  "7c850a27259628a1": "Rename",
+  "2ee5eeb676d0a075": "Duplicate",
+  "bb69bfede12c1c8b": "Delete",
+  "c980ea1fe6f16c66": "Nothing on this page yet. Press F and drag on the canvas to draw a frame.",
+  "9fe82cc5ff72fe82": "Collapse",
+  "73e8b461a9d43596": "Expand",
+  "82e44bf0426781ad": "Layer name",
+  "f906018e9d095bc4": ["Unlock ", ["name"]],
+  "11df87d172b810ef": ["Lock ", ["name"]],
+  "a63c43126ee27f04": ["Show ", ["name"]],
+  "8b03cb50b35c5a36": ["Hide ", ["name"]],
+  "42a22305e11bbc3e": "Design tools",
+  "5ce0a9e744bc0d05": "Shapes",
+  "7141e118c080abe4": "Lines",
+  "134387796d6e4665": ["More ", ["group"]],
+  "aeb44c6925d7dcaf": "Hide pages and layers",
+  "df1b3317bc86a033": "Show pages and layers",
+  "26c2b3f1a0eb84d8": "Zoom",
+  "5ee8c3553bd660a7": "Zoom to fit",
+  "ae59585c5ee0d2f7": "Zoom to selection",
+  "b7b9fc04f6154582": "Select a frame to build",
+  "3ac5bb6a3ca88176": "Attach the frames to the composer with a prompt to build them",
+  "b264924aebee926e": [
+    [
+      "count",
+      "plural",
+      {
+        "=0": "Build",
+        "=1": "Build",
+        "other": ["Build ", ["count"], " frames"]
+      }
+    ]
+  ],
+  "7e9756c206a36d27": "Local only",
+  "58db5dd71ca674d2": "Catching up",
+  "abef69ae2ad94630": ["Synced across ", ["machines"], " machines"],
+  "271134d6e8f34b5b": "Not connected",
+  "fce0b1bbfdb2bec7": "Sync this board",
+  "01517d97b94c41ed": "Boards live in this machine's T3 Code data, not in the repository. Turn on sync to keep a copy on another machine that has the same repository.",
+  "9b87107b0752d8f4": "No other connected machine has this repository.",
+  "86a3da61be44f99b": "Up to date",
+  "f1de874dca4824a4": ["Sync with ", ["machine"]],
+  "6548aa5b867fa586": "The design board could not be opened.",
+  "dc15cb396b6ace17": "Some design changes were not saved",
+  "80f6263997c68ba6": "The board was reloaded from the last saved version.",
+  "f524cf7a9a07980f": "The design board is still opening.",
+  "f67703279376960e": "Use a PNG, JPEG, GIF, WebP or SVG image.",
+  "94a22bc57c77e651": "The image could not be added.",
+  "37380c5081988207": "Frame",
+  "70603c9f6b3e4ab6": "Group",
+  "76d16a3cf8800315": "Rectangle",
+  "c78fd6c979b39a66": "Ellipse",
+  "9c7c10ed860032b8": "Polygon",
+  "a6a1db8559aadecf": "Path",
+  "8340f168725658a5": "Text",
+  "c5e96dac8a17e290": "Image",
+  "9c195ccc77373ce8": "Note",
+  "3139e64ab6382fb2": "Star",
+  "986c5cb23b632ee0": "Pan",
+  "09dd49e910a98f78": "Frame",
+  "effd38f94f9c4f95": "Rectangle",
+  "0252fbd84ab98099": "Ellipse",
+  "6673eeb805e9cfe7": "Polygon",
+  "be70f543a8ce23d6": "Star",
+  "8cab6609659bf27c": "Line",
+  "05b702a5a9ce5d5c": "Pen",
+  "9d76b178061e3091": "Pencil",
+  "a2abf7c762846f68": "Image",
   "e150e5d592b88663": "テーマを削除",
   "26e72b087b08e2e9": "テーマを削除",
   "f1e050b52ceeca5b": "ライトとダークに最初のバリエーションを使用",
@@ -22372,6 +22771,8 @@
   "af78759c2937cec5": "このスレッドにはまだサブエージェントがありません。",
   "9a471246c0b75e69": "サブエージェント",
   "87c43dba480dd8e0": "このスレッドで実行中のサブエージェントを確認して開きます。",
+  "32f47ed89434ad8f": "Design",
+  "3f443ca3634871f9": "Sketch screens, then hand them to the agent to build.",
   "37369a29116b293b": "サブエージェント一覧に戻る",
   "8d085c9ed0273724": "ワークフロー全体を停止",
   "e7f34f4a3a1ad8ad": "サブエージェントを停止",
@@ -22557,10 +22958,22 @@
   "99787fcc8906b220": "絵文字",
   "9f218771174cc38d": "モノグラム",
   "d181b3bad4079daa": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックを作成しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックを作成しました"]
+      }
+    ]
   ],
   "e7c9da1231bedb7a": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックの作成を試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックの作成を試みました"]
+      }
+    ]
   ],
   "99d5c1ebf7b55fa5": [
     [
@@ -22577,10 +22990,22 @@
     ]
   ],
   "7691b8f075264bbf": [
-    ["count", "plural", { "other": ["T3 ツールを ", ["count"], " 回検索しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールを ", ["count"], " 回検索しました"]
+      }
+    ]
   ],
   "8da6d26f2524bdc3": [
-    ["count", "plural", { "other": ["T3 ツールの検索を ", ["count"], " 回試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールの検索を ", ["count"], " 回試みました"]
+      }
+    ]
   ],
   "0bbbf11cb77ddc50": [
     [
@@ -22655,8 +23080,22 @@
   "a0a40e4f3b7652dd": [["label"], "の項目"],
   "6bfbb7478e35f0f6": "辞書",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" (", { "i": 3, "v": "v" }, " 経由)"] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " (",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        " 経由)"
+      ]
+    }
   ],
   "1d39176684bf17b3": "スキルの指示を挿入できませんでした。読み取り可能な完全なローカルスキルファイルを選択してください。",
   "c626556267b04869": "音声入力は送信されませんでした。元の下書きのキーを安全に保存するか削除してから、もう一度送信してください。",

@@ -6561,6 +6561,26 @@
       }
     ]
   ],
+  "04192565c1442787": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read a design board ", ["count"], " time"],
+        "other": ["Read a design board ", ["count"], " times"]
+      }
+    ]
+  ],
+  "0e98bf79e1ea54cd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read a design board ", ["count"], " time"],
+        "other": ["Tried to read a design board ", ["count"], " times"]
+      }
+    ]
+  ],
   "bc21d23c12125114": [
     [
       "count",
