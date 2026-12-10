@@ -33,11 +33,11 @@ import {
   findDropContainer,
   hitTestMarquee,
   hitTestPoint,
+  moveAndReparentNodes,
   moveNodes,
   type OpContext,
   type Point,
   type Rect,
-  reparentNodes,
   resizeNode,
   rotateNodes,
   scaleNodes,
@@ -62,6 +62,8 @@ const HANDLE = 8;
 const ROTATE_REACH = 18;
 const SNAP_PX = 6;
 const IMAGE_MAX_SIDE = 480;
+/** How long the view must rest before the world layer is re-rastered at its new zoom. */
+const VIEW_SETTLE_MS = 200;
 
 export const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 
@@ -361,8 +363,8 @@ export function DesignCanvas(props: DesignCanvasProps) {
     });
   }, [containerRef]);
 
-  const ctx = (base: DesignDoc = props.board.doc ?? doc): OpContext => ({
-    doc: base,
+  const ctx = (base?: DesignDoc): OpContext => ({
+    doc: base ?? props.board.doc ?? doc,
     clock: props.board.clock,
     replicaId: props.board.replicaId,
     newId: newDesignClientId,
@@ -380,9 +382,28 @@ export function DesignCanvas(props: DesignCanvasProps) {
     y: point.y * view.zoom + view.y,
   });
 
+  const worldRef = useRef<HTMLDivElement>(null);
+  const createdTextRef = useRef<string | null>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /**
+   * Continuous gestures promote the world layer, so each frame moves its raster on the GPU instead
+   * of repainting every node; once the view rests it is dropped and re-rastered sharp.
+   */
+  const moveView = (next: DesignView) => {
+    const element = worldRef.current;
+    if (element) {
+      element.style.willChange = "transform";
+      if (settleTimer.current !== null) clearTimeout(settleTimer.current);
+      settleTimer.current = setTimeout(() => {
+        element.style.willChange = "";
+      }, VIEW_SETTLE_MS);
+    }
+    props.onViewChange(next);
+  };
+
   const zoomAt = (screen: Point, nextZoom: number) => {
     const zoom = clampZoom(nextZoom);
-    props.onViewChange({
+    moveView({
       zoom,
       x: screen.x - ((screen.x - view.x) / view.zoom) * zoom,
       y: screen.y - ((screen.y - view.y) / view.zoom) * zoom,
@@ -403,7 +424,7 @@ export function DesignCanvas(props: DesignCanvasProps) {
     }
     const dx = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
     const dy = event.shiftKey && event.deltaX === 0 ? 0 : event.deltaY;
-    props.onViewChange({ ...view, x: view.x - dx, y: view.y - dy });
+    moveView({ ...view, x: view.x - dx, y: view.y - dy });
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- wheel zoom must cancel browser zoom and scroll, which needs a non-passive native listener
   useEffect(() => {
@@ -917,7 +938,7 @@ export function DesignCanvas(props: DesignCanvasProps) {
     const current = gesture.current;
     if (current?.kind === "pan") {
       const rect = containerRef.current!.getBoundingClientRect();
-      props.onViewChange({
+      moveView({
         ...current.view,
         x: current.view.x + event.clientX - rect.left - current.start.x,
         y: current.view.y + event.clientY - rect.top - current.start.y,
@@ -983,24 +1004,21 @@ export function DesignCanvas(props: DesignCanvasProps) {
           targets: snapTargets(base, pageId, current.ids, visibleWorld()),
           threshold: SNAP_PX / view.zoom,
         });
-        const edit = moveEdit(base, current, {
+        const delta = {
           x: Math.round(dx + (event.shiftKey && dx === 0 ? 0 : snap.dx)),
           y: Math.round(dy + (event.shiftKey && dy === 0 ? 0 : snap.dy)),
-        });
+        };
         store.setPreview(null);
-        // Moving into a new parent is one change set, so the server and undo see a single edit.
-        const afterMove = applyChanges(base, edit.changes).doc;
-        const ids = edit.selection.length > 0 ? edit.selection : current.ids;
-        const container = findDropContainer(afterMove, pageId, point, new Set(ids));
-        const parents = new Set(ids.map((id) => afterMove.node(id)?.parentId ?? null));
-        const changes =
-          parents.size !== 1 || !parents.has(container)
-            ? combine(
-                edit.changes,
-                reparentNodes(ctx(afterMove), ids, { pageId, parentId: container }).changes,
-              )
-            : edit.changes;
-        props.commit({ changes, selection: edit.selection }, gestureKey);
+        // Copy, move and drop are one change set, so the server and undo see a single edit.
+        const copy = current.duplicate
+          ? duplicateNodes(ctx(base), current.ids, { x: 0, y: 0 })
+          : null;
+        const from = copy ? applyChanges(base, copy.changes).doc : base;
+        const ids = copy ? copy.selection : current.ids;
+        const container = findDropContainer(from, pageId, point, new Set(ids));
+        const move = moveAndReparentNodes(ctx(from), ids, delta, { pageId, parentId: container });
+        const changes = copy ? combine(copy.changes, move.changes) : move.changes;
+        props.commit({ changes, selection: ids }, gestureKey);
         if (current.duplicate) props.onSelectionChange(ids);
         return;
       }
@@ -1024,10 +1042,13 @@ export function DesignCanvas(props: DesignCanvasProps) {
       case "create": {
         const edit = createEdit(base, current, point, event.shiftKey, true);
         store.setPreview(null);
-        props.commit(edit);
+        const typed = current.tool === "text" || current.tool === "note";
+        // The create and the editor's first commit are one undo step.
+        createdTextRef.current = typed ? current.id : null;
+        props.commit(edit, typed ? `text:${current.id}` : undefined);
         props.onSelectionChange(edit.selection);
         props.onToolChange("select");
-        if (current.tool === "text" || current.tool === "note") props.onEditingChange(current.id);
+        if (typed) props.onEditingChange(current.id);
         return;
       }
       case "pencil": {
@@ -1112,6 +1133,10 @@ export function DesignCanvas(props: DesignCanvasProps) {
   useEffect(() => {
     store.setViewport(pageId, vw > 0 ? { x: vx, y: vy, w: vw, h: vh } : null);
   }, [store, pageId, vx, vy, vw, vh]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- image views read zoom from the store so only those crossing the thumbnail threshold re-render
+  useEffect(() => {
+    store.setZoom(view.zoom);
+  }, [store, view.zoom]);
   const roots = doc.children(null, pageId);
 
   const cursor = grabbing
@@ -1168,6 +1193,7 @@ export function DesignCanvas(props: DesignCanvasProps) {
       onDrop={handleDrop}
     >
       <div
+        ref={worldRef}
         className="pointer-events-none absolute top-0 left-0 origin-top-left"
         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
       >
@@ -1184,10 +1210,13 @@ export function DesignCanvas(props: DesignCanvasProps) {
             node={editingNode}
             onDone={(text, measured) => {
               props.onEditingChange(null);
+              const textKey =
+                createdTextRef.current === editingNode.id ? `text:${editingNode.id}` : undefined;
+              createdTextRef.current = null;
               const current = props.board.doc?.node(editingNode.id);
               if (!current || (current.type !== "text" && current.type !== "note")) return;
               if (current.type === "text" && text.trim().length === 0) {
-                props.commit(deleteNodes(ctx(), [current.id]));
+                props.commit(deleteNodes(ctx(), [current.id]), textKey);
                 props.onSelectionChange([]);
                 return;
               }
@@ -1202,7 +1231,7 @@ export function DesignCanvas(props: DesignCanvasProps) {
                           : {}),
                     }
                   : { text };
-              props.commit(setNodeProps(ctx(), [current.id], patch));
+              props.commit(setNodeProps(ctx(), [current.id], patch), textKey);
             }}
           />
         ) : null}

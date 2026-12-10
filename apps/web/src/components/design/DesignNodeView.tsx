@@ -5,11 +5,22 @@ import type {
   DesignStroke,
   EnvironmentId,
 } from "@t3tools/contracts";
-import { createContext, use, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 import { useAssetUrlState } from "~/assets/assetUrls";
 
 import { fontStack } from "./engine";
+import {
+  DESIGN_THUMBNAIL_SIDES,
+  designThumbnail,
+  subscribeDesignThumbnail,
+} from "./designThumbnails";
 import { type DesignViewStore, useViewNode } from "./designViewStore";
 import type { DesignNodeOf } from "./designTypes";
 
@@ -33,11 +44,41 @@ function useRenderContext(): DesignRenderContext {
 
 function useDesignAssetUrl(assetId: string | null): string | null {
   const context = useRenderContext();
+  // Every image on the board shares one minted base, so opening a board costs one request.
   const state = useAssetUrlState(
     assetId ? context.environmentId : null,
-    assetId ? { _tag: "design-asset", boardKey: context.boardKey, assetId } : null,
+    assetId ? { _tag: "design-board-assets", boardKey: context.boardKey } : null,
   );
-  return state._tag === "Success" ? state.url : null;
+  if (state._tag !== "Success" || !assetId) return null;
+  return `${state.url.slice(0, state.url.lastIndexOf("/") + 1)}${assetId}`;
+}
+
+const noSubscription = () => () => {};
+
+/** The URL to draw an image `side` world units across: its thumbnail while that is sharp enough. */
+function useDesignImageUrl(assetId: string | null, side: number): string | null {
+  const { store } = useRenderContext();
+  const original = useDesignAssetUrl(assetId);
+  // The smallest tier still sharp at this size; -1 when only the original is.
+  const tier = useSyncExternalStore(
+    (callback) => store.subscribeZoom(callback),
+    () => {
+      const pixels = side * store.zoom * window.devicePixelRatio;
+      return DESIGN_THUMBNAIL_SIDES.findIndex((thumbnailSide) => pixels <= thumbnailSide);
+    },
+  );
+  const wantsThumbnail = tier >= 0 && original !== null && assetId !== null;
+  const thumbnail = useSyncExternalStore(
+    wantsThumbnail
+      ? (callback) => subscribeDesignThumbnail(assetId, original, callback)
+      : noSubscription,
+    () => (wantsThumbnail ? designThumbnail(assetId, tier) : null),
+  );
+  if (!original) return null;
+  if (!wantsThumbnail) return original;
+  // Drawing the original while the thumbnail is made would cost the full decode this avoids.
+  if (thumbnail === undefined) return null;
+  return thumbnail ?? original;
 }
 
 function gradientStops(paint: Extract<DesignPaint, { stops: unknown }>): string {
@@ -185,22 +226,35 @@ function ImagePaintLayer(props: {
   readonly assetId: string;
   readonly fit: "fill" | "fit" | "crop" | "tile";
   readonly radius: string | undefined;
+  readonly side: number;
 }) {
-  const url = useDesignAssetUrl(props.assetId);
-  if (!url) return null;
+  const url = useDesignImageUrl(props.assetId, props.side);
+  if (!url) return <span aria-hidden aria-busy="true" />;
+  if (props.fit === "tile") {
+    return (
+      <span
+        aria-hidden
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          borderRadius: props.radius,
+          backgroundImage: `url("${url}")`,
+          backgroundRepeat: "repeat",
+        }}
+      />
+    );
+  }
+  // An <img> decodes off the main thread; a CSS background stalls the frame that rasters it.
   return (
-    <span
+    <img
+      src={url}
+      alt=""
       aria-hidden
-      style={{
-        position: "absolute",
-        inset: 0,
-        pointerEvents: "none",
-        borderRadius: props.radius,
-        backgroundImage: `url("${url}")`,
-        backgroundSize: props.fit === "fit" ? "contain" : props.fit === "tile" ? "auto" : "cover",
-        backgroundRepeat: props.fit === "tile" ? "repeat" : "no-repeat",
-        backgroundPosition: "center",
-      }}
+      draggable={false}
+      decoding="async"
+      className="pointer-events-none absolute inset-0 size-full max-w-none"
+      style={{ borderRadius: props.radius, objectFit: props.fit === "fit" ? "contain" : "cover" }}
     />
   );
 }
@@ -208,6 +262,7 @@ function ImagePaintLayer(props: {
 function ImagePaints(props: {
   readonly fills: ReadonlyArray<DesignPaint> | undefined;
   readonly radius: string | undefined;
+  readonly side: number;
 }) {
   return (props.fills ?? []).map((paint, index) =>
     paint.type === "image" && paint.assetId ? (
@@ -217,6 +272,8 @@ function ImagePaints(props: {
         assetId={paint.assetId}
         fit={paint.fit}
         radius={props.radius}
+        // Tiles repeat at the image's own size, so a smaller copy would change the pattern.
+        side={paint.fit === "tile" ? Infinity : props.side}
       />
     ) : null,
   );
@@ -272,7 +329,7 @@ function renderNode(node: DesignNode, zIndex: number, kids: ReactNode, editing: 
             ...boxEffects(node.effects),
           }}
         >
-          <ImagePaints fills={node.fills} radius={radius} />
+          <ImagePaints fills={node.fills} radius={radius} side={Math.max(node.w, node.h)} />
           {kids}
           <StrokeLayers strokes={node.strokes} radius={radius} />
         </div>
@@ -379,12 +436,13 @@ function ImageNodeView(props: {
   readonly base: CSSProperties;
   readonly radius: string | undefined;
 }) {
-  const url = useDesignAssetUrl(props.node.assetId);
   const { node } = props;
+  const url = useDesignImageUrl(node.assetId, Math.max(node.w, node.h));
   return (
     <div
       data-design-node={node.id}
       style={{ ...props.base, borderRadius: props.radius, ...boxEffects(node.effects) }}
+      aria-busy={url ? undefined : true}
       className={url ? "overflow-hidden" : "overflow-hidden bg-muted"}
     >
       {url ? (
@@ -392,6 +450,7 @@ function ImageNodeView(props: {
           src={url}
           alt=""
           draggable={false}
+          decoding="async"
           data-design-asset={node.assetId}
           className="pointer-events-none size-full max-w-none"
           style={{

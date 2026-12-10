@@ -25,7 +25,8 @@ import {
   type DesignDoc,
   type DesignReader,
 } from "./doc";
-import { DesignDraft } from "./draft";
+import { deepEqual, DesignDraft } from "./draft";
+import { measureTextBox } from "./fonts";
 import { orderAt, orderBetween } from "./fractional";
 import {
   applyMatrix,
@@ -214,16 +215,22 @@ function patchNode(node: DesignNode, patch: DesignNodePatch): DesignNode {
 }
 
 /** Whether `parentId` can take children on `pageId`; a gesture's target may be gone by commit. */
-function isLiveParent(reader: DesignReader, target: InsertTarget): boolean {
+function isLiveParent(draft: DesignDraft, target: InsertTarget): boolean {
+  if (!draft.page(target.pageId)) return false;
   if (target.parentId === null) return true;
-  return reader.node(target.parentId)?.pageId === target.pageId;
+  return draft.node(target.parentId)?.pageId === target.pageId;
 }
 
-/** A target whose parent was deleted (or moved page) meanwhile falls back to the page root. */
-export function liveInsertTarget(reader: DesignReader, target: InsertTarget): InsertTarget {
-  return isLiveParent(reader, target) ? target : { pageId: target.pageId, parentId: null };
+/**
+ * A target whose parent was deleted (or moved page) meanwhile falls back to the page root; one
+ * whose page was deleted is null.
+ */
+export function liveInsertTarget(draft: DesignDraft, target: InsertTarget): InsertTarget | null {
+  if (!draft.page(target.pageId)) return null;
+  return isLiveParent(draft, target) ? target : { pageId: target.pageId, parentId: null };
 }
 
+/** Nothing is created when the target page was deleted meanwhile. */
 export function createNode(
   ctx: OpContext,
   input: DesignNodeInput,
@@ -231,6 +238,7 @@ export function createNode(
 ): DesignEdit {
   const draft = new DesignDraft(ctx.doc);
   const target = liveInsertTarget(draft, requested);
+  if (!target) return noEdit();
   const id = input.id ?? (ctx.newId ?? newDesignId)();
   const [order] = ordersAt(draft, target, 1);
   draft.put({
@@ -257,13 +265,48 @@ function updateNodes(
   return finish(ctx, draft, ids);
 }
 
+/** Auto-sizing text refits when its text, font or sizing mode changes, unless the patch sizes it. */
 export const setNodeProps = (ctx: OpContext, ids: readonly string[], patch: DesignNodePatch) =>
-  updateNodes(ctx, ids, (node) => patchNode(node, patch));
+  updateNodes(ctx, ids, (node) => refitText(node, patchNode(node, patch), patch));
+
+function refitText(before: DesignNode, after: DesignNode, patch: DesignNodePatch): DesignNode {
+  if (after.type !== "text" || before.type !== "text") return after;
+  if (patch.w !== undefined || patch.h !== undefined) return after;
+  const unchanged =
+    after.text === before.text &&
+    after.autoSize === before.autoSize &&
+    deepEqual(after.font, before.font);
+  if (unchanged) return after;
+  const size = measureTextBox(after);
+  return size ? { ...after, ...size } : after;
+}
 
 /** Moves by a world-space delta, whatever the rotation of each node's ancestors. */
 export function moveNodes(ctx: OpContext, ids: readonly string[], delta: Point): DesignEdit {
   const draft = new DesignDraft(ctx.doc);
   for (const id of topmostIds(draft, ids)) moveByWorld(draft, draft.node(id)!, delta);
+  return finish(ctx, draft, ids);
+}
+
+/**
+ * Moves by a world-space delta and drops into `target` in one edit. Reparenting reads the dragged
+ * position before layout settles, so a node dragged out of a stack lands where it was dropped
+ * instead of where its old stack would have snapped it.
+ */
+export function moveAndReparentNodes(
+  ctx: OpContext,
+  ids: readonly string[],
+  delta: Point,
+  target: InsertTarget,
+): DesignEdit {
+  const draft = new DesignDraft(ctx.doc);
+  const moving = topmostIds(draft, ids);
+  for (const id of moving) moveByWorld(draft, draft.node(id)!, delta);
+  const stays = moving.every((id) => {
+    const node = draft.node(id)!;
+    return node.parentId === target.parentId && node.pageId === target.pageId;
+  });
+  if (!stays) reparentInto(draft, moving, target);
   return finish(ctx, draft, ids);
 }
 
@@ -548,13 +591,14 @@ export function frameSelection(ctx: OpContext, ids: readonly string[]): DesignEd
 }
 
 /**
- * Puts nodes in a stack: a lone frame gains a stack over its own children, anything else is
- * wrapped in a new hugging frame. Direction, gap and padding are read from the current arrangement.
+ * Puts nodes in a stack: a lone group or frame becomes a stack over its own children, anything
+ * else is wrapped in a new hugging frame. Direction, gap and padding are read from the current
+ * arrangement, and the children reflow in the same edit.
  */
 export function wrapInStack(ctx: OpContext, ids: readonly string[]): DesignEdit {
   const draft = new DesignDraft(ctx.doc);
   const lone = ids.length === 1 ? draft.node(ids[0]!) : undefined;
-  if (lone?.type === "frame" && !lone.layout) {
+  if (lone?.type === "group" || (lone?.type === "frame" && !lone.layout)) {
     const children = draft.children(lone.id, lone.pageId).filter((child) => !child.hidden);
     const inferred = inferStack(children.map((child) => ({ id: child.id, ...childRect(child) })));
     const padding =
@@ -562,6 +606,7 @@ export function wrapInStack(ctx: OpContext, ids: readonly string[]): DesignEdit 
     reorderBy(draft, children, inferred.sorted);
     draft.put({
       ...lone,
+      type: "frame",
       layout: { ...inferred.layout, padding: [...padding] as [number, number, number, number] },
       sizing: { h: "hug", v: "hug" },
     });
@@ -605,17 +650,17 @@ function inferStack(rects: readonly (Rect & { readonly id: string })[]): {
     .map((r, i) =>
       row ? r.x - (sorted[i]!.x + sorted[i]!.w) : r.y - (sorted[i]!.y + sorted[i]!.h),
     );
-  const positive = gaps.filter((gap) => gap > 0);
-  const gap =
-    positive.length === 0
-      ? sorted.length > 1
-        ? 0
-        : 8
-      : Math.round(positive.reduce((sum, value) => sum + value, 0) / positive.length);
+  const gap = gaps.length === 0 ? 8 : Math.max(0, Math.round(median(gaps)));
   return {
     layout: { direction: row ? "row" : "column", gap, justify: "start", align: "start" },
     sorted: sorted.map((r) => r.id),
   };
+}
+
+function median(values: readonly number[]): number {
+  const sorted = values.toSorted((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 }
 
 const spread = (values: readonly number[]) =>

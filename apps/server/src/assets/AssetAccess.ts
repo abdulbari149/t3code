@@ -201,9 +201,8 @@ const AssetClaimsSchema = Schema.Union([
   }),
   Schema.Struct({
     version: Schema.Literal(1),
-    kind: Schema.Literal("design-asset"),
+    kind: Schema.Literal("design-board-assets"),
     boardKey: Schema.String,
-    assetId: Schema.String,
     expiresAt: Schema.Number,
   }),
   Schema.Struct({
@@ -968,18 +967,15 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
       fileName = `${input.resource.themeId}-background`;
       break;
     }
-    case "design-asset": {
-      if (!isDesignAssetId(input.resource.assetId)) {
-        return yield* new AssetWorkspaceAssetNotFoundError({ resource: input.resource });
-      }
+    case "design-board-assets": {
       claims = {
         version: 1,
-        kind: "design-asset",
+        kind: "design-board-assets",
         boardKey: input.resource.boardKey,
-        assetId: input.resource.assetId,
         expiresAt,
       };
-      fileName = input.resource.assetId;
+      // A placeholder last segment, which the client swaps for an asset id to name each image.
+      fileName = "board";
       break;
     }
     case "native-app-icon": {
@@ -1168,8 +1164,9 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
     return file ? ({ kind: "file", path: background.path, file } satisfies ResolvedAsset) : null;
   }
 
-  if (claims.kind === "design-asset") {
-    if (!isDesignAssetId(claims.assetId)) return null;
+  if (claims.kind === "design-board-assets") {
+    const assetId = relativePath;
+    if (!isDesignAssetId(assetId)) return null;
     const config = yield* ServerConfig.ServerConfig;
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -1181,7 +1178,7 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
     );
     // The extension was assigned by the server from the checked type, never by the client.
     for (const mimeType of designAssetMimeTypes) {
-      const filePath = path.join(assetsDir, designAssetFileName(claims.assetId, mimeType));
+      const filePath = path.join(assetsDir, designAssetFileName(assetId, mimeType));
       if (yield* fileSystem.exists(filePath).pipe(Effect.orElseSucceed(() => false))) {
         return { kind: "file", path: filePath, mimeType } satisfies ResolvedAsset;
       }

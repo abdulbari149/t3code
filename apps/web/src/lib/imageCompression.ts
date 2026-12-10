@@ -260,7 +260,7 @@ function startImageWorker(): Worker | null {
  * and main-thread Blob reads wait behind every busy frame. A worker does neither.
  * `null` means the caller should do the work on the main thread.
  */
-async function runInImageWorker<Task extends ImageWorkerTask>(
+export async function runInImageWorker<Task extends ImageWorkerTask>(
   task: Task,
   transfer: Transferable[] = [],
 ): Promise<{ value: ImageWorkerResults[Task["kind"]] } | null> {
