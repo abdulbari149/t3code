@@ -1550,6 +1550,29 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "design-read": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Read a design board ${{ count }} time`,
+                other: part`Read a design board ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to read a design board ${{ count }} time`,
+                other: part`Tried to read a design board ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "theme-set": {
       const count = selected.length;
       label = done

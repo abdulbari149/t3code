@@ -54,6 +54,12 @@ import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
 import { parseAttachmentFileExtension, resolveAttachmentPathById } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 import { findThemeBackground } from "../environmentTheme.ts";
+import {
+  designAssetFileName,
+  designAssetMimeTypes,
+  designBoardDirName,
+  isDesignAssetId,
+} from "../design/designBoardPaths.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
@@ -191,6 +197,13 @@ const AssetClaimsSchema = Schema.Union([
     version: Schema.Literal(1),
     kind: Schema.Literal("environment-theme-background"),
     themeId: EnvironmentThemeId,
+    expiresAt: Schema.Number,
+  }),
+  Schema.Struct({
+    version: Schema.Literal(1),
+    kind: Schema.Literal("design-asset"),
+    boardKey: Schema.String,
+    assetId: Schema.String,
     expiresAt: Schema.Number,
   }),
   Schema.Struct({
@@ -955,6 +968,20 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
       fileName = `${input.resource.themeId}-background`;
       break;
     }
+    case "design-asset": {
+      if (!isDesignAssetId(input.resource.assetId)) {
+        return yield* new AssetWorkspaceAssetNotFoundError({ resource: input.resource });
+      }
+      claims = {
+        version: 1,
+        kind: "design-asset",
+        boardKey: input.resource.boardKey,
+        assetId: input.resource.assetId,
+        expiresAt,
+      };
+      fileName = input.resource.assetId;
+      break;
+    }
     case "native-app-icon": {
       claims = {
         version: 1,
@@ -1139,6 +1166,27 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
       Effect.orElseSucceed(() => null),
     );
     return file ? ({ kind: "file", path: background.path, file } satisfies ResolvedAsset) : null;
+  }
+
+  if (claims.kind === "design-asset") {
+    if (!isDesignAssetId(claims.assetId)) return null;
+    const config = yield* ServerConfig.ServerConfig;
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const assetsDir = path.join(
+      config.stateDir,
+      "design",
+      designBoardDirName(claims.boardKey),
+      "assets",
+    );
+    // The extension was assigned by the server from the checked type, never by the client.
+    for (const mimeType of designAssetMimeTypes) {
+      const filePath = path.join(assetsDir, designAssetFileName(claims.assetId, mimeType));
+      if (yield* fileSystem.exists(filePath).pipe(Effect.orElseSucceed(() => false))) {
+        return { kind: "file", path: filePath, mimeType } satisfies ResolvedAsset;
+      }
+    }
+    return null;
   }
 
   if (claims.kind === "native-app-icon") {

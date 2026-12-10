@@ -515,6 +515,21 @@ import {
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
+import {
+  DesignAssetGetInput,
+  DesignAssetGetResult,
+  DesignAssetPutInput,
+  DesignAssetPutResult,
+  DesignBoardApplyInput,
+  DesignBoardApplyResult,
+  DesignBoardDocument,
+  DesignBoardError,
+  DesignBoardOpenInput,
+  DesignBoardPullInput,
+  DesignBoardPullResult,
+  DesignBoardStreamEvent,
+  DesignBoardSubscribeInput,
+} from "./designBoard.ts";
 
 export const WS_METHODS = {
   projectsListEntries: "projects.listEntries",
@@ -528,6 +543,13 @@ export const WS_METHODS = {
   projectsCreateNew: "projects.createNew",
   projectsCreateFromThread: "projects.createFromThread",
   threadsMoveWorkspace: "threads.moveWorkspace",
+
+  designBoardsOpen: "designBoards.open",
+  designBoardsApply: "designBoards.apply",
+  designBoardsPull: "designBoards.pull",
+  designBoardsSubscribe: "designBoards.subscribe",
+  designBoardsPutAsset: "designBoards.putAsset",
+  designBoardsGetAsset: "designBoards.getAsset",
 
   shellOpenInEditor: "shell.openInEditor",
 
@@ -1799,6 +1821,45 @@ const WsProjectsWriteFileRpc = Rpc.make(WS_METHODS.projectsWriteFile, {
   error: Schema.Union([ProjectWriteFileError, EnvironmentAuthorizationError]),
 });
 
+const DesignBoardRpcError = Schema.Union([DesignBoardError, EnvironmentAuthorizationError]);
+
+const WsDesignBoardsOpenRpc = Rpc.make(WS_METHODS.designBoardsOpen, {
+  payload: DesignBoardOpenInput,
+  success: DesignBoardDocument,
+  error: DesignBoardRpcError,
+});
+
+const WsDesignBoardsApplyRpc = Rpc.make(WS_METHODS.designBoardsApply, {
+  payload: DesignBoardApplyInput,
+  success: DesignBoardApplyResult,
+  error: DesignBoardRpcError,
+});
+
+const WsDesignBoardsPullRpc = Rpc.make(WS_METHODS.designBoardsPull, {
+  payload: DesignBoardPullInput,
+  success: DesignBoardPullResult,
+  error: DesignBoardRpcError,
+});
+
+const WsDesignBoardsSubscribeRpc = Rpc.make(WS_METHODS.designBoardsSubscribe, {
+  payload: DesignBoardSubscribeInput,
+  success: DesignBoardStreamEvent,
+  error: DesignBoardRpcError,
+  stream: true,
+});
+
+const WsDesignBoardsPutAssetRpc = Rpc.make(WS_METHODS.designBoardsPutAsset, {
+  payload: DesignAssetPutInput,
+  success: DesignAssetPutResult,
+  error: DesignBoardRpcError,
+});
+
+const WsDesignBoardsGetAssetRpc = Rpc.make(WS_METHODS.designBoardsGetAsset, {
+  payload: DesignAssetGetInput,
+  success: DesignAssetGetResult,
+  error: DesignBoardRpcError,
+});
+
 const WsProjectsMutateRpc = Rpc.make(WS_METHODS.projectsMutate, {
   payload: ProjectMutation,
   success: Project,
@@ -2866,6 +2927,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsThreadsMoveWorkspaceRpc,
   WsProjectsWriteFileRpc,
   WsProjectsMutateRpc,
+  WsDesignBoardsOpenRpc,
+  WsDesignBoardsApplyRpc,
+  WsDesignBoardsPullRpc,
+  WsDesignBoardsSubscribeRpc,
+  WsDesignBoardsPutAssetRpc,
+  WsDesignBoardsGetAssetRpc,
   WsShellOpenInEditorRpc,
   WsFilesystemBrowseRpc,
   WsWorkspaceListFoldersRpc,
