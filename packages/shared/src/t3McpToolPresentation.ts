@@ -56,6 +56,7 @@ export type T3McpToolSummaryAction =
   | "environment-unlink"
   | "environment-update"
   | "theme-read"
+  | "design-read"
   | "theme-set"
   | "widget-set"
   | "widget-list"
@@ -451,6 +452,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "environment-update",
   ),
   t3_theme_read: tool(["Read", "Reading", "Read", "themes"], "theme-read"),
+  design_board_read: tool(["Read", "Reading", "Read", "a design board"], "design-read"),
   t3_theme_set: tool(["Set", "Setting", "Set", "the theme"], "theme-set"),
   t3_widget_set: tool(["Set", "Setting", "Set", "a Home Screen widget"], "widget-set"),
   t3_widget_list: tool(["List", "Listing", "Listed", "Home Screen widgets"], "widget-list"),

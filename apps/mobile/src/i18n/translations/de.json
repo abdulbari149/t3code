@@ -3451,6 +3451,8 @@
   "4c021f76b1e2d51b": [["count", "plural", { "one": ["Versucht, Umgebungseinstellungen ", ["count"], "-mal zu aktualisieren"], "other": ["Versucht, Umgebungseinstellungen ", ["count"], "-mal zu aktualisieren"] }]],
   "5c1b76d71d997bd9": [["count", "plural", { "one": ["Designs ", ["count"], "-mal geprüft"], "other": ["Designs ", ["count"], "-mal geprüft"] }]],
   "1b154eba05367b3e": [["count", "plural", { "one": ["Versucht, Designs ", ["count"], "-mal zu prüfen"], "other": ["Versucht, Designs ", ["count"], "-mal zu prüfen"] }]],
+  "04192565c1442787": [["count", "plural", { "one": ["Read a design board ", ["count"], " time"], "other": ["Read a design board ", ["count"], " times"] }]],
+  "0e98bf79e1ea54cd": [["count", "plural", { "one": ["Tried to read a design board ", ["count"], " time"], "other": ["Tried to read a design board ", ["count"], " times"] }]],
   "bc21d23c12125114": [["count", "plural", { "one": ["Design ", ["count"], "-mal festgelegt"], "other": ["Design ", ["count"], "-mal festgelegt"] }]],
   "7a12d0cdae17179b": [["count", "plural", { "one": ["Versucht, das Design ", ["count"], "-mal festzulegen"], "other": ["Versucht, das Design ", ["count"], "-mal festzulegen"] }]],
   "aef5df95b3f3c660": [["count", "plural", { "one": ["MCP-Server ", ["count"], "-mal geprüft"], "other": ["MCP-Server ", ["count"], "-mal geprüft"] }]],

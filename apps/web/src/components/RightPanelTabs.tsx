@@ -51,6 +51,7 @@ import {
   Globe2,
   MessagesSquare,
   Plus,
+  Shapes,
   TerminalSquare,
   Volume2Icon,
   VolumeOffIcon,
@@ -181,6 +182,8 @@ export interface RightPanelTabsProps {
   onAddDevice: () => void;
   /** Absent where subagents are not offered (e.g. non-thread pages). */
   onAddSubagents?: (() => void) | undefined;
+  /** Absent where no project is open, since a design board belongs to a project. */
+  onAddDesign?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -376,6 +379,8 @@ function RightPanelEmptyState(props: {
   onAddDevice: () => void;
   /** Absent where subagents are not offered. */
   onAddSubagents?: (() => void) | undefined;
+  /** Absent where no project is open. */
+  onAddDesign?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -463,6 +468,19 @@ function RightPanelEmptyState(props: {
             available: props.subagentsAvailable,
             disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.subagents),
             onClick: props.onAddSubagents,
+          },
+        ]
+      : []),
+    ...(props.onAddDesign
+      ? [
+          {
+            label: msg("Design"),
+            description: msg("Sketch screens, then hand them to the agent to build."),
+            icon: Shapes,
+            shortcut: "G",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddDesign,
           },
         ]
       : []),
@@ -680,6 +698,8 @@ function surfaceTitle(
       return resolve(msg("Linked items"));
     case "subagents":
       return resolve(msg("Subagents"));
+    case "design":
+      return resolve(msg({ context: "right panel tab: design board" })`Design`);
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
@@ -797,6 +817,8 @@ function SurfaceIcon({
           ) : null}
         </>
       );
+    case "design":
+      return <Shapes className="size-3 shrink-0" />;
     case "issue":
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
     case "thread":
@@ -1291,6 +1313,8 @@ function RightPanelTab(
 }
 
 export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
+  // The design canvas needs a pointer and room for its rails, which the narrow sheet cannot give.
+  const onAddDesign = props.mode === "sheet" ? undefined : props.onAddDesign;
   const gt = useGT();
   const messages = useMessages();
   const focusedSurface = props.surfaces.find((surface) => surface.id === props.activeSurfaceId);
@@ -1435,6 +1459,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             available: props.subagentsAvailable === true,
             disabledReason: messages(SURFACE_DISABLED_REASONS.subagents),
             onClick: props.onAddSubagents,
+          },
+        ]
+      : []),
+    ...(onAddDesign
+      ? [
+          {
+            label: msg("Design"),
+            icon: Shapes,
+            shortcut: "G",
+            available: true,
+            disabledReason: "",
+            onClick: onAddDesign,
           },
         ]
       : []),
@@ -1997,6 +2033,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}
+            onAddDesign={onAddDesign}
             onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}

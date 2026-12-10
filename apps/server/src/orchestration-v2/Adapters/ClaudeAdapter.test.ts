@@ -93,6 +93,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { attachmentRelativePath } from "../../attachmentStore.ts";
 import { agentTools } from "../../mcp/resolveAgentTools.ts";
 import { StdioRoutes } from "../../mcp/StdioMcp.ts";
+import { DesignToolkit } from "../../mcp/toolkits/design/tools.ts";
 import { prepareClaudeStdio } from "./ClaudeStdio.ts";
 import { EnvironmentToolkit } from "../../mcp/toolkits/environment/tools.ts";
 import { HtmlToolkit } from "../../mcp/toolkits/html/tools.ts";
@@ -912,6 +913,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
       ...Object.values(EnvironmentToolkit.tools),
       ...Object.values(ThemeToolkit.tools),
       ...Object.values(HomeWidgetToolkit.tools),
+      ...Object.values(DesignToolkit.tools),
       ...Object.values(PreviewControlsToolkit.tools),
       ...Object.values(HtmlToolkit.tools),
       ...Object.values(MessageToolkit.tools),

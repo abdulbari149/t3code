@@ -3423,6 +3423,8 @@
   "4c021f76b1e2d51b": [["count", "plural", { "one": ["Tentative de mettre à jour les préférences de l’environnement ", ["count"], " fois"], "other": ["Tentative de mettre à jour les préférences de l’environnement ", ["count"], " fois"] }]],
   "5c1b76d71d997bd9": [["count", "plural", { "one": ["Thèmes vérifiés ", ["count"], " fois"], "other": ["Thèmes vérifiés ", ["count"], " fois"] }]],
   "1b154eba05367b3e": [["count", "plural", { "one": ["Tentative de vérifier les thèmes ", ["count"], " fois"], "other": ["Tentative de vérifier les thèmes ", ["count"], " fois"] }]],
+  "04192565c1442787": [["count", "plural", { "one": ["Read a design board ", ["count"], " time"], "other": ["Read a design board ", ["count"], " times"] }]],
+  "0e98bf79e1ea54cd": [["count", "plural", { "one": ["Tried to read a design board ", ["count"], " time"], "other": ["Tried to read a design board ", ["count"], " times"] }]],
   "bc21d23c12125114": [["count", "plural", { "one": ["Thème défini ", ["count"], " fois"], "other": ["Thème défini ", ["count"], " fois"] }]],
   "7a12d0cdae17179b": [["count", "plural", { "one": ["Tentative de définir le thème ", ["count"], " fois"], "other": ["Tentative de définir le thème ", ["count"], " fois"] }]],
   "aef5df95b3f3c660": [["count", "plural", { "one": ["Serveurs MCP vérifiés ", ["count"], " fois"], "other": ["Serveurs MCP vérifiés ", ["count"], " fois"] }]],

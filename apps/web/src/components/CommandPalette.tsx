@@ -77,6 +77,8 @@ import {
   LinkIcon,
   MessageSquareIcon,
   PaletteIcon,
+  ShapesIcon,
+  FilePlus2Icon,
   RotateCcwIcon,
   SettingsIcon,
   MonitorIcon,
@@ -89,6 +91,7 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
+import { openDesignBoard, requestNewDesignPage } from "./design/designBoardIntents";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
@@ -1663,6 +1666,29 @@ function OpenCommandPaletteDialog(props: {
       run: async () => {
         dispatchPreviewAction("find");
       },
+    });
+  }
+
+  if (previewPanelThreadRef !== null && currentProjectId !== null) {
+    const threadRef = previewPanelThreadRef;
+    const projectId = currentProjectId;
+    actionItems.push({
+      kind: "action",
+      value: "action:open-design-board",
+      searchTerms: ["design", "board", "canvas", "mockup", "sketch", "wireframe", "frame"],
+      title: gt`Open design board`,
+      description: gt`Sketch screens for this project, then hand them to the agent to build`,
+      icon: <ShapesIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "design.toggle",
+      run: async () => openDesignBoard(threadRef),
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:new-design-page",
+      searchTerms: ["design", "page", "board", "canvas", "new"],
+      title: gt`New design page`,
+      icon: <FilePlus2Icon className={ITEM_ICON_CLASS} />,
+      run: async () => requestNewDesignPage(threadRef, projectId),
     });
   }
 

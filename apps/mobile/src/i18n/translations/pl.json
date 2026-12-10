@@ -3582,6 +3582,8 @@
   ],
   "5c1b76d71d997bd9": [["count", "plural", { "few": ["Sprawdzono motywy ", ["count"], " razy"], "many": ["Sprawdzono motywy ", ["count"], " razy"], "one": ["Sprawdzono motywy ", ["count"], " raz"], "other": ["Sprawdzono motywy ", ["count"], " razy"] }]],
   "1b154eba05367b3e": [["count", "plural", { "few": ["Próbowano sprawdzić motywy ", ["count"], " razy"], "many": ["Próbowano sprawdzić motywy ", ["count"], " razy"], "one": ["Próbowano sprawdzić motywy ", ["count"], " raz"], "other": ["Próbowano sprawdzić motywy ", ["count"], " razy"] }]],
+  "04192565c1442787": [["count", "plural", { "one": ["Read a design board ", ["count"], " time"], "other": ["Read a design board ", ["count"], " times"] }]],
+  "0e98bf79e1ea54cd": [["count", "plural", { "one": ["Tried to read a design board ", ["count"], " time"], "other": ["Tried to read a design board ", ["count"], " times"] }]],
   "bc21d23c12125114": [["count", "plural", { "few": ["Ustawiono motyw ", ["count"], " razy"], "many": ["Ustawiono motyw ", ["count"], " razy"], "one": ["Ustawiono motyw ", ["count"], " raz"], "other": ["Ustawiono motyw ", ["count"], " razy"] }]],
   "7a12d0cdae17179b": [["count", "plural", { "few": ["Próbowano ustawić motyw ", ["count"], " razy"], "many": ["Próbowano ustawić motyw ", ["count"], " razy"], "one": ["Próbowano ustawić motyw ", ["count"], " raz"], "other": ["Próbowano ustawić motyw ", ["count"], " razy"] }]],
   "aef5df95b3f3c660": [["count", "plural", { "one": ["Sprawdzono serwery MCP ", ["count"], " raz"], "few": ["Sprawdzono serwery MCP ", ["count"], " razy"], "many": ["Sprawdzono serwery MCP ", ["count"], " razy"], "other": ["Sprawdzono serwery MCP ", ["count"], " razy"] }]],

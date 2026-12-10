@@ -3545,6 +3545,8 @@
   ],
   "5c1b76d71d997bd9": [["count", "plural", { "few": ["Темы проверены ", ["count"], " раза"], "many": ["Темы проверены ", ["count"], " раз"], "one": ["Темы проверены ", ["count"], " раз"], "other": ["Темы проверены ", ["count"], " раза"] }]],
   "1b154eba05367b3e": [["count", "plural", { "few": ["Попытка проверить темы: ", ["count"], " раза"], "many": ["Попытка проверить темы: ", ["count"], " раз"], "one": ["Попытка проверить темы: ", ["count"], " раз"], "other": ["Попытка проверить темы: ", ["count"], " раза"] }]],
+  "04192565c1442787": [["count", "plural", { "one": ["Read a design board ", ["count"], " time"], "other": ["Read a design board ", ["count"], " times"] }]],
+  "0e98bf79e1ea54cd": [["count", "plural", { "one": ["Tried to read a design board ", ["count"], " time"], "other": ["Tried to read a design board ", ["count"], " times"] }]],
   "bc21d23c12125114": [["count", "plural", { "few": ["Тема задана ", ["count"], " раза"], "many": ["Тема задана ", ["count"], " раз"], "one": ["Тема задана ", ["count"], " раз"], "other": ["Тема задана ", ["count"], " раза"] }]],
   "7a12d0cdae17179b": [["count", "plural", { "few": ["Попытка задать тему: ", ["count"], " раза"], "many": ["Попытка задать тему: ", ["count"], " раз"], "one": ["Попытка задать тему: ", ["count"], " раз"], "other": ["Попытка задать тему: ", ["count"], " раза"] }]],
   "aef5df95b3f3c660": [["count", "plural", { "one": ["MCP-серверы проверены ", ["count"], " раз"], "few": ["MCP-серверы проверены ", ["count"], " раза"], "many": ["MCP-серверы проверены ", ["count"], " раз"], "other": ["MCP-серверы проверены ", ["count"], " раза"] }]],

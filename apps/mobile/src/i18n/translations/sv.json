@@ -3417,6 +3417,8 @@
   "4c021f76b1e2d51b": [["count", "plural", { "one": ["Försökte uppdatera miljöinställningar ", ["count"], " gång"], "other": ["Försökte uppdatera miljöinställningar ", ["count"], " gånger"] }]],
   "5c1b76d71d997bd9": [["count", "plural", { "one": ["Kontrollerade teman ", ["count"], " gång"], "other": ["Kontrollerade teman ", ["count"], " gånger"] }]],
   "1b154eba05367b3e": [["count", "plural", { "one": ["Försökte kontrollera teman ", ["count"], " gång"], "other": ["Försökte kontrollera teman ", ["count"], " gånger"] }]],
+  "04192565c1442787": [["count", "plural", { "one": ["Read a design board ", ["count"], " time"], "other": ["Read a design board ", ["count"], " times"] }]],
+  "0e98bf79e1ea54cd": [["count", "plural", { "one": ["Tried to read a design board ", ["count"], " time"], "other": ["Tried to read a design board ", ["count"], " times"] }]],
   "bc21d23c12125114": [["count", "plural", { "one": ["Valde tema ", ["count"], " gång"], "other": ["Valde tema ", ["count"], " gånger"] }]],
   "7a12d0cdae17179b": [["count", "plural", { "one": ["Försökte välja tema ", ["count"], " gång"], "other": ["Försökte välja tema ", ["count"], " gånger"] }]],
   "aef5df95b3f3c660": [["count", "plural", { "one": ["Kontrollerade MCP-servrar ", ["count"], " gång"], "other": ["Kontrollerade MCP-servrar ", ["count"], " gånger"] }]],

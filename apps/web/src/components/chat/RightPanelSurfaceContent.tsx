@@ -49,6 +49,9 @@ const DevicePanel = lazyPanel(async () => ({
   default: (await import("../device/DevicePanel")).DevicePanel,
 }));
 const FilePreviewPanel = lazyPanel(() => import("../files/FilePreviewPanel"));
+const DesignPanel = lazyPanel(async () => ({
+  default: (await import("../design/DesignPanel")).DesignPanel,
+}));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 
 type RightPanelTerminalProps = Omit<
@@ -405,6 +408,19 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
       return (
         <Suspense fallback={null}>
           <ThreadPullRequestsPanel threadRef={threadRef} />
+        </Suspense>
+      );
+    case "design":
+      if (!props.files.projectId) return null;
+      return (
+        <Suspense fallback={null}>
+          <DesignPanel
+            key={`${props.environmentId}:${props.files.projectId}`}
+            environmentId={props.environmentId}
+            projectId={props.files.projectId}
+            composerDraftTarget={props.composerDraftTarget}
+            visible={visible}
+          />
         </Suspense>
       );
     case "subagents":

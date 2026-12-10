@@ -3423,6 +3423,8 @@
   "4c021f76b1e2d51b": [["count", "plural", { "one": ["Intentó actualizar las preferencias del entorno ", ["count"], " vez"], "other": ["Intentó actualizar las preferencias del entorno ", ["count"], " veces"] }]],
   "5c1b76d71d997bd9": [["count", "plural", { "one": ["Consultó los temas ", ["count"], " vez"], "other": ["Consultó los temas ", ["count"], " veces"] }]],
   "1b154eba05367b3e": [["count", "plural", { "one": ["Intentó consultar los temas ", ["count"], " vez"], "other": ["Intentó consultar los temas ", ["count"], " veces"] }]],
+  "04192565c1442787": [["count", "plural", { "one": ["Read a design board ", ["count"], " time"], "other": ["Read a design board ", ["count"], " times"] }]],
+  "0e98bf79e1ea54cd": [["count", "plural", { "one": ["Tried to read a design board ", ["count"], " time"], "other": ["Tried to read a design board ", ["count"], " times"] }]],
   "bc21d23c12125114": [["count", "plural", { "one": ["Cambió el tema ", ["count"], " vez"], "other": ["Cambió el tema ", ["count"], " veces"] }]],
   "7a12d0cdae17179b": [["count", "plural", { "one": ["Intentó cambiar el tema ", ["count"], " vez"], "other": ["Intentó cambiar el tema ", ["count"], " veces"] }]],
   "aef5df95b3f3c660": [["count", "plural", { "one": ["Revisó los servidores MCP ", ["count"], " vez"], "other": ["Revisó los servidores MCP ", ["count"], " veces"] }]],
