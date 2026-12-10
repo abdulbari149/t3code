@@ -62,12 +62,12 @@ export interface RenderAssetFile {
 }
 
 /** Photo-like JPEGs (smooth gradients plus noise) so decode and upload cost what real images do. */
-export async function makeAssets(count: number, seed = 7): Promise<RenderAssetFile[]> {
+export async function makeAssets(count: number, scale = 1, seed = 7): Promise<RenderAssetFile[]> {
   const random = mulberry32(seed);
   const files: RenderAssetFile[] = [];
   for (let index = 0; index < count; index++) {
-    const width = 1200 + Math.floor(random() * 4) * 200;
-    const height = 800 + Math.floor(random() * 4) * 150;
+    const width = Math.round((1200 + Math.floor(random() * 4) * 200) * scale);
+    const height = Math.round((800 + Math.floor(random() * 4) * 150) * scale);
     const hue = Math.floor(random() * 360);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">

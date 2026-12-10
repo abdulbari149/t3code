@@ -163,9 +163,12 @@ export function hitTestMarquee(
   return result;
 }
 
+/** Creation rounds to whole units, so a press within half a unit of an edge lands on it. */
+const DROP_EDGE_SLOP = 0.5;
+
 /**
  * The deepest unlocked, visible frame under `point` that a drag could drop into, skipping the
- * dragged nodes and their subtrees. Null means the page root.
+ * dragged nodes and their subtrees. Null means the page root. Edges and corners count as inside.
  */
 export function findDropContainer(
   reader: DesignReader,
@@ -183,7 +186,7 @@ export function findDropContainer(
         if (inner) return inner;
         continue;
       }
-      if (node.type !== "frame" || !hitsShape(reader, node, point, 0)) continue;
+      if (node.type !== "frame" || !hitsShape(reader, node, point, DROP_EDGE_SLOP)) continue;
       return search(node.id) ?? node.id;
     }
     return null;

@@ -188,6 +188,7 @@ export function DesignPanel(props: {
   readonly environmentId: EnvironmentId;
   readonly projectId: string;
   readonly composerDraftTarget: ScopedThreadRef | DraftId;
+  readonly panelThreadRef: ScopedThreadRef;
   readonly visible: boolean;
 }) {
   const gt = useGT();
@@ -239,6 +240,7 @@ export function DesignPanel(props: {
           doc={state.doc}
           hidden={narrow}
           composerDraftTarget={props.composerDraftTarget}
+          panelThreadRef={props.panelThreadRef}
         />
       )}
     </div>
@@ -275,26 +277,29 @@ function PanelNotice(props: {
 
 const RailOpen = Schema.Boolean;
 
+/** Outside the editor: React Compiler cannot compile a component holding an object getter. */
+function boardViewSource(board: DesignBoardClient, initial: DesignDoc) {
+  return {
+    get doc() {
+      return board.doc ?? initial;
+    },
+    subscribe: (listener: () => void) => board.subscribe(listener),
+  };
+}
+
 function DesignEditor(props: {
   readonly board: DesignBoardClient;
   readonly doc: DesignDoc;
   readonly hidden: boolean;
   readonly composerDraftTarget: ScopedThreadRef | DraftId;
+  readonly panelThreadRef: ScopedThreadRef;
 }) {
   const gt = useGT();
   const messages = useMessages();
   const { board, doc } = props;
   const canWrite = useAtomValue(designBoardEnvironment.apply.permissionAtom(board.environmentId));
   const readOnly = !canWrite;
-  const [store] = useState(
-    () =>
-      new DesignViewStore({
-        get doc() {
-          return board.doc ?? props.doc;
-        },
-        subscribe: (listener) => board.subscribe(listener),
-      }),
-  );
+  const [store] = useState(() => new DesignViewStore(boardViewSource(board, props.doc)));
   const [history] = useState(() => createDesignHistory());
   const [pageChoice, setPageChoice] = useState<string | null>(null);
   const [views, setViews] = useState<Readonly<Record<string, DesignView>>>({});
@@ -308,6 +313,10 @@ function DesignEditor(props: {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [rangeAnchor, setRangeAnchor] = useState<string | null>(null);
   const [building, setBuilding] = useState(false);
+  const [backgroundPreview, setBackgroundPreview] = useState<{
+    readonly pageId: string;
+    readonly color: string;
+  } | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [railOpen, setRailOpen] = useLocalStorage("t3code.design.railOpen", true, RailOpen);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -503,31 +512,32 @@ function DesignEditor(props: {
     const reader = board.doc;
     if (!reader || !page || buildFrames.length === 0) return;
     setBuilding(true);
-    try {
-      const attached = await buildFramesIntoComposer({
-        board,
-        reader,
-        page,
-        frames: buildFrames,
-        composerDraftTarget: props.composerDraftTarget,
-      });
-      toastManager.add({
-        type: attached === buildFrames.length ? "success" : "warning",
-        title:
-          attached === buildFrames.length
-            ? gt`${plural(
-                { count: attached },
-                {
-                  one: "Frame added to the composer",
-                  other: part`${{ count: attached }} frames added to the composer`,
-                },
-              )}`
-            : gt`Some frames could not be rendered`,
-        description: gt`Review the prompt, then send it to build.`,
-      });
-    } finally {
-      setBuilding(false);
-    }
+    // A promise chain, not try/finally: React Compiler cannot compile a try without a catch.
+    await buildFramesIntoComposer({
+      board,
+      reader,
+      page,
+      frames: buildFrames,
+      composerDraftTarget: props.composerDraftTarget,
+      panelThreadRef: props.panelThreadRef,
+    })
+      .then((attached) => {
+        toastManager.add({
+          type: attached === buildFrames.length ? "success" : "warning",
+          title:
+            attached === buildFrames.length
+              ? gt`${plural(
+                  { count: attached },
+                  {
+                    one: "Frame added to the composer",
+                    other: part`${{ count: attached }} frames added to the composer`,
+                  },
+                )}`
+              : gt`Some frames could not be rendered`,
+          description: gt`Review the prompt, then send it to build.`,
+        });
+      })
+      .finally(() => setBuilding(false));
   };
 
   const exportSelection = async (scale: 1 | 2 | 3) => {
@@ -762,6 +772,7 @@ function DesignEditor(props: {
       return pasteClipboard(ctx(), clipboard, { pageId: toPage, parentId: liveParentId }, at);
     };
     const first = edit();
+    if (isEmptyDesignChangeSet(first.changes)) return;
     const have = (board.doc ?? doc).records.assets;
     // `requiredAssets` covers records the clipboard carried; nodes may also name assets it lacks.
     const missing = [
@@ -797,6 +808,7 @@ function DesignEditor(props: {
       return;
     }
     const pasted = edit();
+    if (isEmptyDesignChangeSet(pasted.changes)) return;
     const known = new Set(pasted.changes.assets.map((asset) => asset.id));
     runSelectionEdit({
       ...pasted,
@@ -839,6 +851,19 @@ function DesignEditor(props: {
     setRangeAnchor(id);
   };
 
+  const patchPage = (patch: { readonly background?: string }, phase: "live" | "commit") => {
+    if (!pageId || readOnly) return;
+    if (phase === "live") {
+      if (patch.background !== undefined) {
+        setBackgroundPreview({ pageId, color: patch.background });
+      }
+      return;
+    }
+    setBackgroundPreview(null);
+    commit(updatePage(ctx(), pageId, patch), "page");
+    history.seal();
+  };
+
   if (!page || !pageId) {
     if (props.hidden) return null;
     return (
@@ -856,6 +881,9 @@ function DesignEditor(props: {
       />
     );
   }
+
+  const previewPage =
+    backgroundPreview?.pageId === page.id ? { ...page, background: backgroundPreview.color } : page;
 
   return (
     <div
@@ -934,7 +962,7 @@ function DesignEditor(props: {
             board={board}
             store={store}
             pageId={pageId}
-            background={page.background}
+            background={previewPage.background}
             view={view}
             onViewChange={setView}
             selection={liveSelection}
@@ -968,16 +996,13 @@ function DesignEditor(props: {
           {(nodes) => (
             <DesignInspector
               nodes={nodes}
-              page={page}
+              page={previewPage}
               parentOf={(node) => (node.parentId ? (doc.node(node.parentId) ?? null) : null)}
               childCountOf={(node) => doc.children(node.id, node.pageId).length}
               readOnly={readOnly}
               onSelectionAction={runSelectionAction}
               onPatch={patchSelection}
-              onPagePatch={(patch, phase) => {
-                commit(updatePage(ctx(), pageId, patch), "page");
-                if (phase === "commit") history.seal();
-              }}
+              onPagePatch={patchPage}
               onAlign={(edge) => commit(alignNodes(ctx(), liveSelection, edge))}
               onDistribute={(axis) => commit(distributeNodes(ctx(), liveSelection, axis))}
               onExport={(scale) => void exportSelection(scale)}

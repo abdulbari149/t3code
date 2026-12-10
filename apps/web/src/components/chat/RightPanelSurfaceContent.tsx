@@ -419,6 +419,7 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
             environmentId={props.environmentId}
             projectId={props.files.projectId}
             composerDraftTarget={props.composerDraftTarget}
+            panelThreadRef={threadRef}
             visible={visible}
           />
         </Suspense>

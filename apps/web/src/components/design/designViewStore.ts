@@ -76,6 +76,8 @@ export class DesignViewStore {
   private readonly nodeListeners = new Map<string, Set<() => void>>();
   private readonly docListeners = new Set<() => void>();
   private readonly metaListeners = new Set<() => void>();
+  private zoomValue = 1;
+  private readonly zoomListeners = new Set<() => void>();
 
   constructor(private readonly source: DocSource & { readonly doc: DesignDoc }) {
     this.base = source.doc;
@@ -138,6 +140,22 @@ export class DesignViewStore {
         }
       : null;
     this.recull(null);
+  }
+
+  /** Screen pixels per world unit, which decides when an image draws its thumbnail. */
+  get zoom(): number {
+    return this.zoomValue;
+  }
+
+  setZoom(zoom: number): void {
+    if (zoom === this.zoomValue) return;
+    this.zoomValue = zoom;
+    for (const callback of this.zoomListeners) callback();
+  }
+
+  subscribeZoom(callback: () => void): () => void {
+    this.zoomListeners.add(callback);
+    return () => this.zoomListeners.delete(callback);
   }
 
   isCulled(id: string): boolean {

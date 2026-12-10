@@ -134,7 +134,7 @@ interface Seeded {
   readonly checkout: string;
   readonly origin: string;
   readonly environmentId: string;
-  readonly pairingUrl: string;
+  readonly newPairingUrl: () => Promise<string>;
   readonly threads: Record<string, string>;
   readonly stop: () => Promise<void>;
 }
@@ -142,7 +142,7 @@ interface Seeded {
 let assetCache: Promise<RenderAssetFile[]> | null = null;
 
 /** Generating 300 photo-sized JPEGs takes minutes, so they are kept between runs. */
-async function cachedAssets(dir: string, count: number): Promise<RenderAssetFile[]> {
+async function cachedAssets(dir: string, count: number, scale: number): Promise<RenderAssetFile[]> {
   const index = NodePath.join(dir, "index.json");
   if (NodeFS.existsSync(index)) {
     const assets = JSON.parse(NodeFS.readFileSync(index, "utf8")) as RenderAssetFile["asset"][];
@@ -154,7 +154,7 @@ async function cachedAssets(dir: string, count: number): Promise<RenderAssetFile
     }
   }
   log(`generating ${count} images (cached in ${dir})...`);
-  const files = await makeAssets(count);
+  const files = await makeAssets(count, scale);
   NodeFS.mkdirSync(dir, { recursive: true });
   for (const file of files) NodeFS.writeFileSync(NodePath.join(dir, file.fileName), file.bytes);
   NodeFS.writeFileSync(index, JSON.stringify(files.map((file) => file.asset)));
@@ -247,7 +247,9 @@ async function startSeededServer(
       allowFail,
     });
 
-  assetCache ??= cachedAssets(NodePath.join(root, "assets-v1"), 300);
+  // --asset-scale shrinks every image, to see how much of a load is decoding full-size photos.
+  const assetScale = Number(flag("--asset-scale") ?? 1);
+  assetCache ??= cachedAssets(NodePath.join(root, `assets-v1-${assetScale}`), 300, assetScale);
   const assets = await assetCache;
   const threads: Record<string, string> = {};
   log(`seeding ${cases.length} boards...`);
@@ -318,15 +320,19 @@ async function startSeededServer(
       JSON.stringify({ ...board, recordRevs, assetRevs }),
     );
   }
-  const pair = await cli(["pair", "--label", "design-metrics"]);
-  const pairingUrl = /https?:\/\/\S+\/pair#token=\S+/.exec(pair.stdout)?.[0];
-  if (!pairingUrl) throw new Error("pair printed no pairing URL");
+  /** Pairing links are single use, so each attempt mints its own. */
+  const newPairingUrl = async () => {
+    const pair = await cli(["pair", "--label", "design-metrics"]);
+    const url = /https?:\/\/\S+\/pair#token=\S+/.exec(pair.stdout)?.[0];
+    if (!url) throw new Error("pair printed no pairing URL");
+    return url;
+  };
   const environmentId = (
     (await (await fetch(`${origin}/.well-known/t3/environment`)).json()) as {
       environmentId: string;
     }
   ).environmentId;
-  return { checkout, origin, environmentId, pairingUrl, threads, stop };
+  return { checkout, origin, environmentId, newPairingUrl, threads, stop };
 }
 
 const cleanups: Array<() => Promise<void>> = [];
@@ -340,6 +346,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 
 /** Installed before the app loads: frame intervals, long animation frames and DOM mutations. */
 const INSTALL_PROBE = `(() => {
+  performance.setResourceTimingBufferSize(100000);
   const probe = (window.__designProbe = {
     loafs: [], frames: [], recording: false, lastMutation: 0, mutations: 0,
   });
@@ -369,7 +376,9 @@ const CANVAS_STATE = `(() => {
   const canvas = document.querySelector('[aria-roledescription="canvas"]');
   const nodes = canvas ? canvas.querySelectorAll('[data-design-node]').length : 0;
   const imgs = canvas ? [...canvas.querySelectorAll('img')] : [];
-  const pendingImgs = imgs.filter((img) => !img.complete || img.naturalWidth === 0).length;
+  // Image views mark themselves busy until they have a URL to draw (e.g. while a thumbnail is made).
+  const busy = canvas ? canvas.querySelectorAll('[aria-busy="true"]').length : 0;
+  const pendingImgs = imgs.filter((img) => !img.complete || img.naturalWidth === 0).length + busy;
   const bgLayers = canvas ? [...canvas.querySelectorAll('span[style*="background-image"]')] : [];
   return {
     hasCanvas: !!canvas, nodes, imgs: imgs.length, pendingImgs, bgLayers: bgLayers.length,
@@ -528,6 +537,58 @@ function printProfile(title: string, profile: CpuProfile) {
   console.table(top(totalByName));
 }
 
+interface TraceEvent {
+  readonly name: string;
+  readonly ph: string;
+  readonly pid: number;
+  readonly tid: number;
+  readonly dur?: number;
+  readonly args?: { readonly name?: string };
+}
+
+const TRACE_CATEGORIES = [
+  "toplevel",
+  "devtools.timeline",
+  "disabled-by-default-devtools.timeline",
+  "blink",
+  "cc",
+  "gpu",
+  "viz",
+].join(",");
+
+/**
+ * Where a window's time went on every thread, renderer raster and GPU included, which a JS
+ * profile cannot see. Durations nest, so a row's time includes the rows inside it.
+ */
+function printTrace(title: string, events: ReadonlyArray<TraceEvent>) {
+  const processes = new Map<number, string>();
+  const threads = new Map<string, string>();
+  for (const event of events) {
+    if (event.ph !== "M") continue;
+    if (event.name === "process_name") processes.set(event.pid, event.args?.name ?? "?");
+    if (event.name === "thread_name")
+      threads.set(`${event.pid}:${event.tid}`, event.args?.name ?? "?");
+  }
+  const totals = new Map<string, { ms: number; count: number }>();
+  for (const event of events) {
+    if (event.ph !== "X" || event.dur === undefined) continue;
+    const thread = threads.get(`${event.pid}:${event.tid}`) ?? `${event.tid}`;
+    const proc = processes.get(event.pid) ?? `${event.pid}`;
+    const key = `${proc.replace(/ Process$/, "")} / ${thread.replace(/\d+$/, "N")} / ${event.name}`;
+    const entry = totals.get(key) ?? { ms: 0, count: 0 };
+    entry.ms += event.dur / 1000;
+    entry.count++;
+    totals.set(key, entry);
+  }
+  console.log(`\n--- trace ${title} ---`);
+  console.table(
+    [...totals]
+      .sort((a, b) => b[1].ms - a[1].ms)
+      .slice(0, 30)
+      .map(([key, { ms, count }]) => ({ ms: ms.toFixed(1), count, event: key.slice(0, 100) })),
+  );
+}
+
 /** Runs `drive` with every counter armed and returns what it cost. */
 async function measureWindow(
   h: Harness,
@@ -540,6 +601,18 @@ async function measureWindow(
     await cdp.send("Profiler.enable");
     await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
     await cdp.send("Profiler.start");
+  }
+  const tracing = has("--trace") && options.label !== undefined;
+  const traceEvents: TraceEvent[] = [];
+  // Playwright's CDP types declare trace events as string maps; Chrome sends numbers too.
+  const onTrace = (event: { value: ReadonlyArray<object> }) =>
+    traceEvents.push(...(event.value as ReadonlyArray<TraceEvent>));
+  if (tracing) {
+    browserCdp.on("Tracing.dataCollected", onTrace);
+    await browserCdp.send("Tracing.start", {
+      categories: TRACE_CATEGORIES,
+      transferMode: "ReportEvents",
+    });
   }
   const t0 = await page.evaluate(() => performance.now());
   const cpu0 = await processCpu(browserCdp);
@@ -560,6 +633,13 @@ async function measureWindow(
     const file = NodePath.join(h.profileDir!, `${h.caseName}-${options.label}.cpuprofile`);
     NodeFS.writeFileSync(file, JSON.stringify(profile));
     printProfile(`${h.caseName} ${options.label}`, profile);
+  }
+  if (tracing) {
+    const complete = new Promise((resolve) => browserCdp.once("Tracing.tracingComplete", resolve));
+    await browserCdp.send("Tracing.end");
+    await complete;
+    browserCdp.off("Tracing.dataCollected", onTrace);
+    printTrace(`${h.caseName} ${options.label}`, traceEvents);
   }
   const cpu1 = await processCpu(browserCdp);
   const m1 = await rendererMetrics(cdp);
@@ -639,6 +719,9 @@ interface LoadReading {
   firstNodeMs: number;
   nodesSettledMs: number;
   imagesLoadedMs: number;
+  assetRequests: number;
+  assetFirstStartMs: number;
+  assetLastStartMs: number;
   wsBytesIn: number;
   window: WindowReading;
 }
@@ -663,6 +746,9 @@ async function openBoard(
   let firstNodeMs = -1;
   let nodesSettledMs = -1;
   let imagesLoadedMs = -1;
+  let assetRequests = 0;
+  let assetFirstStartMs = -1;
+  let assetLastStartMs = -1;
   const window = await measureWindow(
     h,
     async () => {
@@ -678,10 +764,25 @@ async function openBoard(
         if (state.nodes > 0 && state.nodes === lastNodes && state.now - state.lastMutation > 500) {
           nodesSettledMs = state.lastMutation - pageStart;
           if (state.pendingImgs === 0) {
-            const lastAsset = (await page.evaluate(
-              "Math.max(0, ...performance.getEntriesByType('resource').filter((e) => e.initiatorType === 'img' || e.initiatorType === 'css').map((e) => e.responseEnd))",
-            )) as number;
-            imagesLoadedMs = Math.max(nodesSettledMs, lastAsset - pageStart);
+            // `complete` comes before an async decode; a board is loaded once its images can paint.
+            await page.evaluate(
+              `Promise.all([...document.querySelectorAll('[aria-roledescription="canvas"] img')].map((img) => img.decode().catch(() => {})))`,
+            );
+            const assets = (await page.evaluate(
+              `(() => { const e = performance.getEntriesByType('resource').filter((e) => (e.initiatorType === 'img' || e.initiatorType === 'css') && e.startTime >= ${pageStart});
+                return { count: e.length, firstStart: Math.min(...e.map((x) => x.startTime)), lastStart: Math.max(0, ...e.map((x) => x.startTime)), lastEnd: Math.max(0, ...e.map((x) => x.responseEnd)), fetchMs: e.reduce((s, x) => s + x.duration, 0) }; })()`,
+            )) as {
+              count: number;
+              firstStart: number;
+              lastStart: number;
+              lastEnd: number;
+              fetchMs: number;
+            };
+            imagesLoadedMs = Math.max(nodesSettledMs, assets.lastEnd - pageStart);
+            // When image requests start is set by URL minting; how long each takes is the fetch.
+            assetRequests = assets.count;
+            assetFirstStartMs = assets.count ? assets.firstStart - pageStart : -1;
+            assetLastStartMs = assets.count ? assets.lastStart - pageStart : -1;
             break;
           }
         }
@@ -696,7 +797,16 @@ async function openBoard(
   cdp.off("Network.webSocketFrameReceived", onFrame);
   await cdp.send("Network.disable");
   if (artifacts) await page.screenshot({ path: NodePath.join(artifacts, `${name}-loaded.png`) });
-  return { firstNodeMs, nodesSettledMs, imagesLoadedMs, wsBytesIn, window };
+  return {
+    firstNodeMs,
+    nodesSettledMs,
+    imagesLoadedMs,
+    assetRequests,
+    assetFirstStartMs,
+    assetLastStartMs,
+    wsBytesIn,
+    window,
+  };
 }
 
 async function openDesignSurface(page: Page) {
@@ -730,11 +840,14 @@ async function wheel(page: Page, x: number, y: number, dx: number, dy: number, c
   if (ctrl) await page.keyboard.down("Control");
   await page.mouse.wheel(dx, dy);
   if (ctrl) await page.keyboard.up("Control");
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+  // A trackpad sends a tick per display frame whether or not the page kept up; waiting for each
+  // frame would space ticks out on a slow board and hide how it handles a real gesture.
+  await sleep(16);
 }
 
 interface CaseReading {
   name: string;
+  consoleErrors?: number;
   load: LoadReading;
   loaded: CanvasState & { layers: number; layerAreaMpx: number; heapMb: number };
   idle: WindowReading;
@@ -866,22 +979,61 @@ async function measureRound(
       const page = await context.newPage();
       await page.addInitScript(INSTALL_PROBE);
       if (!sessions.has(seeded)) {
-        await page.goto(seeded.pairingUrl);
-        await page.waitForURL((url) => !url.pathname.startsWith("/pair"), { timeout: 60_000 });
+        // A loaded machine can drop the first pairing; one fresh link is enough to tell flake from bug.
+        for (let attempt = 1; ; attempt++) {
+          await page.goto(await seeded.newPairingUrl());
+          const paired = await page
+            .waitForURL((url) => !url.pathname.startsWith("/pair"), { timeout: 60_000 })
+            .then(() => true)
+            .catch(() => false);
+          if (paired) break;
+          const text = (
+            await page
+              .locator("body")
+              .innerText()
+              .catch(() => "")
+          ).slice(0, 300);
+          if (attempt >= 2) throw new Error(`pairing never left /pair; the page said: ${text}`);
+          log(`pairing stayed on /pair (${text.replaceAll("\n", " ")}); retrying with a new link`);
+        }
         sessions.set(seeded, await context.storageState());
       }
+      const consoleErrors: string[] = [];
+      page.on("console", (message) => {
+        if (message.type() === "error") consoleErrors.push(message.text().slice(0, 300));
+      });
+      page.on("response", (response) => {
+        if (response.url().includes("/api/assets/") && response.status() >= 400) {
+          consoleErrors.push(`asset ${response.status()} ${response.url().slice(-80)}`);
+        }
+      });
       const cdp = await context.newCDPSession(page);
       await cdp.send("Performance.enable");
       const browserCdp = await browser.newBrowserCDPSession();
       const profileDir = has("--profile") ? (artifacts ?? NodeOS.tmpdir()) : undefined;
-      readings.push(
-        await measureCase(
-          { page, cdp, browserCdp, caseName: name, ...(profileDir ? { profileDir } : {}) },
-          seeded,
-          name,
-          artifacts,
-        ),
+      const reading = await measureCase(
+        { page, cdp, browserCdp, caseName: name, ...(profileDir ? { profileDir } : {}) },
+        seeded,
+        name,
+        artifacts,
       );
+      if (consoleErrors.length > 0) {
+        log(
+          `  ${name}: ${consoleErrors.length} console errors, first: ${consoleErrors.slice(0, 3).join(" | ")}`,
+        );
+      }
+      // A board that silently stops drawing reads as a huge speedup; refuse to record it.
+      const spec = parseCase(name);
+      const expectedNodes = Math.min(spec.nodes, reading.loaded.nodes);
+      if (
+        reading.loaded.nodes === 0 ||
+        (spec.imageShare >= 1 && reading.loaded.imgs < expectedNodes / 2)
+      ) {
+        throw new Error(
+          `${name} on ${seeded.checkout} drew ${reading.loaded.nodes} nodes and ${reading.loaded.imgs} images; errors: ${consoleErrors.slice(0, 5).join(" | ") || "none"}`,
+        );
+      }
+      readings.push({ ...reading, consoleErrors: consoleErrors.length });
       await browserCdp.detach();
     } finally {
       await context.close();
@@ -909,6 +1061,9 @@ function flatten(reading: CaseReading): Record<string, number> {
     "load.firstNodeMs": reading.load.firstNodeMs,
     "load.nodesSettledMs": reading.load.nodesSettledMs,
     "load.imagesLoadedMs": reading.load.imagesLoadedMs,
+    "load.assetRequests": reading.load.assetRequests ?? 0,
+    "load.assetFirstStartMs": reading.load.assetFirstStartMs ?? -1,
+    "load.assetLastStartMs": reading.load.assetLastStartMs ?? -1,
     "load.wsKiB": reading.load.wsBytesIn / 1024,
     "loaded.domNodes": reading.loaded.elements,
     "loaded.renderedNodes": reading.loaded.nodes,

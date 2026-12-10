@@ -1,13 +1,9 @@
-import type { DesignChangeSet, DesignNode, DesignPage, DesignTombstone } from "@t3tools/contracts";
-import {
-  emptyDesignChangeSet,
-  isEmptyDesignChangeSet,
-  nextRev,
-  type DesignClock,
-} from "@t3tools/shared/designBoard";
+import type { DesignChangeSet, DesignNode, DesignPage } from "@t3tools/contracts";
+import { isEmptyDesignChangeSet, type DesignClock } from "@t3tools/shared/designBoard";
 
 import type { DesignDoc } from "./doc";
-import { deepEqual } from "./draft";
+import { deepEqual, DesignDraft } from "./draft";
+import { settleLayout } from "./layout";
 
 type Snapshot =
   | { readonly kind: "node"; readonly node: DesignNode }
@@ -52,7 +48,8 @@ const recordOf = (snapshot: Snapshot): Record<string, unknown> | null =>
 /**
  * Field-level revert from `written` (what the step left) to `target`, keeping collaborators' later
  * edits: a field reverts only while it still equals what the step wrote; a record deleted by
- * someone else since stays deleted; one the step deleted returns only while still absent.
+ * someone else since stays deleted; one the step deleted returns only while still absent. Stacks
+ * and groups then settle, since a partial revert can leave them out of step with their children.
  */
 function revert(
   doc: DesignDoc,
@@ -61,17 +58,10 @@ function revert(
   clock: DesignClock,
   replicaId: string,
 ): DesignChangeSet {
-  const changes = emptyDesignChangeSet() as {
-    pages: DesignPage[];
-    nodes: DesignNode[];
-    tombstones: DesignTombstone[];
-    assets: [];
-  };
-  let rev: DesignNode["rev"] | null = null;
-  const stamp = () => (rev ??= nextRev(clock, replicaId));
-  const push = (snapshot: Exclude<Snapshot, null>, fields: Record<string, unknown>) => {
-    if (snapshot.kind === "node") changes.nodes.push({ ...fields, rev: stamp() } as DesignNode);
-    else changes.pages.push({ ...fields, rev: stamp() } as DesignPage);
+  const draft = new DesignDraft(doc);
+  const put = (snapshot: Exclude<Snapshot, null>, fields: Record<string, unknown>) => {
+    if (snapshot.kind === "node") draft.put(fields as DesignNode);
+    else draft.putPage(fields as DesignPage);
   };
   for (const [id, goal] of target) {
     const current = snapshotOf(doc, id);
@@ -80,15 +70,18 @@ function revert(
     const want = recordOf(goal);
     const left = recordOf(wrote);
     if (now === null) {
-      if (goal !== null && left === null) push(goal, want!);
+      if (goal !== null && left === null) put(goal, want!);
       continue;
     }
     if (now === left && want !== null && current!.kind === goal!.kind) {
-      push(goal!, want);
+      put(goal!, want);
       continue;
     }
     if (left === null || want === null || current!.kind !== goal!.kind) {
-      if (want === null && left !== null) changes.tombstones.push({ id, rev: stamp() });
+      if (want === null && left !== null) {
+        if (current!.kind === "node") draft.remove(id);
+        else draft.removePage(id);
+      }
       continue;
     }
     const next: Record<string, unknown> = { ...now };
@@ -101,9 +94,10 @@ function revert(
       else delete next[key];
       changed = true;
     }
-    if (changed) push(goal!, next);
+    if (changed) put(goal!, next);
   }
-  return changes;
+  settleLayout(draft, draft.touchedIds());
+  return draft.build(clock, replicaId);
 }
 
 export function createDesignHistory(limit = 200): DesignHistory {
