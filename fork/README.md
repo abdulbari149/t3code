@@ -25,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/abdulbari149/t3code/main/fork/insta
 t3code-fork
 ```
 
-`t3code-fork` starts T3 Code. Open the URL it prints. To update, run the install command again.
+`t3code-fork` starts T3 Code. Open the URL it prints. Its data lives in `~/.t3code-fork`, separate from any official T3 Code install. To update, run the install command again.
 
 > `main` is rebased onto upstream every day, so `git pull` fails on an existing clone. Use the install script, or run `git fetch origin && git reset --hard origin/main`. Keep your own changes on a separate branch.
 

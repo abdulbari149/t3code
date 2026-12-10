@@ -49,11 +49,14 @@ cd "$DIR"
 say "Installing dependencies (a few minutes the first time)"
 vp i
 say "Building"
-vp run build:desktop
+# The server build bundles the web UI; the desktop app isn't needed (and needs extra system libraries).
+vp run --filter t3 build
 
 mkdir -p "$BIN_DIR"
 cat >"$BIN_DIR/t3code-fork" <<EOF
 #!/usr/bin/env bash
+# Own data folder, so the fork never shares ~/.t3 with an official T3 Code install.
+export T3CODE_HOME="\${T3CODE_HOME:-\$HOME/.t3code-fork}"
 exec node "$DIR/apps/server/dist/bin.mjs" "\$@"
 EOF
 chmod +x "$BIN_DIR/t3code-fork"
@@ -61,6 +64,7 @@ chmod +x "$BIN_DIR/t3code-fork"
 say "Done"
 echo
 echo "  Start T3 Code:   t3code-fork      (then open the URL it prints)"
+echo "  Your data:       ~/.t3code-fork   (separate from any official T3 Code install)"
 echo "  Update later:    re-run the install command"
 case ":$PATH:" in
 *":$BIN_DIR:"*) ;;
