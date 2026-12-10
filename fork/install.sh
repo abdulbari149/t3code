@@ -1,24 +1,32 @@
 #!/usr/bin/env bash
-# Install or update this fork of T3 Code from source.
+# Install or update this fork of T3 Code from source. Needs git and Node.js 22+.
 #   curl -fsSL https://raw.githubusercontent.com/abdulbari149/t3code/main/fork/install.sh | bash
-# Re-run it to update. Options (env): T3CODE_DIR (default ~/t3code-fork), T3CODE_FORK_REPO.
+# Re-run to update. Then start it with: t3code-fork
+# Options (env): T3CODE_DIR (default ~/t3code-fork), T3CODE_FORK_REPO, T3CODE_BIN_DIR (default ~/.local/bin).
 set -euo pipefail
 
 REPO=${T3CODE_FORK_REPO:-https://github.com/abdulbari149/t3code.git}
 DIR=${T3CODE_DIR:-$HOME/t3code-fork}
+BIN_DIR=${T3CODE_BIN_DIR:-$HOME/.local/bin}
 
 say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
 fail() {
-  printf 'error: %s\n' "$*" >&2
+  printf '\033[31merror:\033[0m %s\n' "$*" >&2
   exit 1
 }
 
-command -v git >/dev/null || fail "git is required"
+command -v git >/dev/null || fail "git is required: https://git-scm.com/downloads"
+command -v node >/dev/null || fail "Node.js 22 or newer is required: https://nodejs.org"
+node_major=$(node -p 'process.versions.node.split(".")[0]')
+((node_major >= 22)) || fail "Node.js 22 or newer is required (found $(node -v)): https://nodejs.org"
+
 if ! command -v vp >/dev/null; then
-  say "Installing Vite+ (vp), which also provides the pinned Node version"
-  curl -fsSL https://vite.plus | bash
   export PATH="$HOME/.vite-plus/bin:$PATH"
-  command -v vp >/dev/null || fail "vp is installed but not on PATH; open a new shell and re-run"
+  if ! command -v vp >/dev/null; then
+    say "Installing Vite+ (vp), the build tool this repo uses"
+    curl -fsSL https://vite.plus | bash
+    command -v vp >/dev/null || fail "vp installed but isn't on PATH; open a new terminal and re-run"
+  fi
 fi
 
 if [[ -d "$DIR/.git" ]]; then
@@ -30,22 +38,31 @@ if [[ -d "$DIR/.git" ]]; then
   git -C "$DIR" checkout --quiet main
   git -C "$DIR" reset --quiet --hard origin/main
 else
-  say "Cloning $REPO into $DIR"
-  git clone --quiet -c core.longpaths=true --branch main "$REPO" "$DIR"
+  say "Downloading into $DIR"
+  # .repos/ holds vendored reference code that the app doesn't need.
+  git clone --quiet --filter=blob:none --no-checkout -c core.longpaths=true "$REPO" "$DIR"
+  git -C "$DIR" sparse-checkout set --no-cone '/*' '!/.repos/'
+  git -C "$DIR" checkout --quiet main
 fi
 
 cd "$DIR"
-say "Installing dependencies"
+say "Installing dependencies (a few minutes the first time)"
 vp i
 say "Building"
 vp run build:desktop
 
-cat <<EOF
-
-Done. Start the T3 Code server and open the URL it prints:
-
-  cd $DIR && node apps/server/dist/bin.mjs
-
-Or run the desktop app in dev mode:  cd $DIR && vp run dev:desktop
-Update later by running the same install command again.
+mkdir -p "$BIN_DIR"
+cat >"$BIN_DIR/t3code-fork" <<EOF
+#!/usr/bin/env bash
+exec node "$DIR/apps/server/dist/bin.mjs" "\$@"
 EOF
+chmod +x "$BIN_DIR/t3code-fork"
+
+say "Done"
+echo
+echo "  Start T3 Code:   t3code-fork      (then open the URL it prints)"
+echo "  Update later:    re-run the install command"
+case ":$PATH:" in
+*":$BIN_DIR:"*) ;;
+*) echo && echo "  $BIN_DIR isn't on your PATH yet. Add it, or run: $BIN_DIR/t3code-fork" ;;
+esac
