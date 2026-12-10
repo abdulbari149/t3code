@@ -6,6 +6,8 @@
 #                         2 = conflicts left in the worktree for an agent to resolve.
 #   fork/sync.sh finish   install, run checks, push with lease, post the report.
 #   fork/sync.sh notify <message-file>   post a markdown file to the webhook.
+#   fork/sync.sh conflicts               conflicted files with the upstream PRs behind each.
+#   fork/sync.sh prs-for <path...>       upstream PRs in this sync that touched those paths.
 set -euo pipefail
 
 UPSTREAM_REMOTE=${FORK_SYNC_UPSTREAM_REMOTE:-origin}
@@ -47,6 +49,43 @@ rebase_in_progress() {
   [[ -d "$git_dir/rebase-merge" || -d "$git_dir/rebase-apply" ]]
 }
 
+pr_line() {
+  local subject=$1 author=$2 slug=$3
+  if [[ $subject =~ \(#([0-9]+)\)$ ]]; then
+    local num=${BASH_REMATCH[1]}
+    echo "- [#$num](<https://github.com/$slug/pull/$num>) ${subject% (#*} — $author"
+  else
+    echo "- $subject — $author"
+  fi
+}
+
+# Upstream PRs in this sync's range that touched the given paths.
+cmd_prs_for() {
+  source "$STATE_FILE"
+  local slug
+  slug=$(upstream_slug "$UPSTREAM_REMOTE")
+  git -C "$main_checkout" log --first-parent --reverse --format='%s|%an' "$OLD_BASE..$UPSTREAM_HEAD" -- "$@" |
+    while IFS='|' read -r subject author; do pr_line "$subject" "$author" "$slug"; done
+}
+
+cmd_conflicts() {
+  local fork_slug commit files
+  fork_slug=$(upstream_slug "$FORK_REMOTE")
+  commit=$(in_worktree rev-parse --verify --quiet REBASE_HEAD || true)
+  mapfile -t files < <(in_worktree diff --name-only --diff-filter=U)
+  if [[ -n $commit ]]; then
+    echo "Fork commit being applied: [$(in_worktree log -1 --format='%h %s' "$commit")](<https://github.com/$fork_slug/commit/$commit>)"
+    echo
+  fi
+  for file in "${files[@]}"; do
+    echo "### \`$file\`"
+    local prs
+    prs=$(cmd_prs_for "$file")
+    echo "${prs:-- (no upstream PR in this sync touched it; the conflict comes from an earlier fork commit)}"
+    echo
+  done
+}
+
 write_upstream_report() {
   local base=$1 upstream_head=$2 slug
   slug=$(upstream_slug "$UPSTREAM_REMOTE")
@@ -54,14 +93,7 @@ write_upstream_report() {
     echo "## Upstream changes ($(git -C "$main_checkout" rev-list --count --first-parent "$base..$upstream_head") commits)"
     echo
     git -C "$main_checkout" log --first-parent --reverse --format='%s|%an' "$base..$upstream_head" |
-      while IFS='|' read -r subject author; do
-        if [[ $subject =~ \(#([0-9]+)\)$ ]]; then
-          num=${BASH_REMATCH[1]}
-          echo "- [#$num](<https://github.com/$slug/pull/$num>) ${subject% (#*} — $author"
-        else
-          echo "- $subject — $author"
-        fi
-      done
+      while IFS='|' read -r subject author; do pr_line "$subject" "$author" "$slug"; done
   } >"$CONFIG_DIR/upstream.md"
 }
 
@@ -74,8 +106,8 @@ cmd_start() {
     git -C "$main_checkout" worktree add --quiet --detach "$WORKTREE" "$FORK_REMOTE/$BRANCH"
   fi
   if rebase_in_progress; then
-    log "a rebase is already in progress in $WORKTREE; resolve it, then run: fork/sync.sh finish"
-    in_worktree diff --name-only --diff-filter=U
+    log "a rebase is already paused in $WORKTREE; resolve it, then run: fork/sync.sh finish"
+    cmd_conflicts
     exit 2
   fi
 
@@ -113,7 +145,7 @@ EOF
     return 0
   fi
   log "conflicts in $WORKTREE:"
-  in_worktree diff --name-only --diff-filter=U
+  cmd_conflicts
   exit 2
 }
 
@@ -153,8 +185,13 @@ start) cmd_start ;;
 finish) cmd_finish ;;
 notify) notify "${2:?message file}" ;;
 upstream-report) cat "$CONFIG_DIR/upstream.md" ;;
+conflicts) cmd_conflicts ;;
+prs-for)
+  shift
+  cmd_prs_for "$@"
+  ;;
 *)
-  echo "usage: fork/sync.sh start | finish | notify <file> | upstream-report" >&2
+  echo "usage: fork/sync.sh start | finish | notify <file> | upstream-report | conflicts | prs-for <path...>" >&2
   exit 1
   ;;
 esac
