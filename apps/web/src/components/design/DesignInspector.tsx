@@ -61,6 +61,7 @@ import type { DesignSelectionAction } from "./DesignPanel";
 import { NodeTypeIcon } from "./DesignRail";
 import { designNodeLabel } from "./designNodeLabel";
 import { DesignFontPicker } from "./DesignFontPicker";
+import { fontsReadyForNodes } from "./engine";
 import {
   ColorField,
   type EditPhase,
@@ -281,8 +282,13 @@ export function DesignInspector(props: DesignInspectorProps) {
           ) : null}
         </InspectorSection>
 
-        {allFrames ? (
-          <StackSection frames={frames} section={section("stack")} onPatch={props.onPatch} />
+        {allFrames || (count === 1 && nodes[0]!.type === "group") ? (
+          <StackSection
+            frames={frames}
+            section={section("stack")}
+            onPatch={props.onPatch}
+            onAdd={count === 1 ? () => props.onSelectionAction("stack") : undefined}
+          />
         ) : null}
 
         {inStack ? (
@@ -573,6 +579,10 @@ function ArrangeRow(props: {
     </IconAction>
   );
   const hasContainer = nodes.some((node) => node.type === "group" || node.type === "frame");
+  const canStack =
+    nodes.length >= 2 ||
+    single?.type === "group" ||
+    (single?.type === "frame" && single.layout === undefined);
   const actions: Array<{
     action: DesignSelectionAction;
     label: string;
@@ -598,7 +608,7 @@ function ArrangeRow(props: {
       shortcut: `${mod}⌥G`,
       icon: <FrameIcon />,
     },
-    ...(nodes.length >= 2
+    ...(canStack
       ? [
           {
             action: "stack" as const,
@@ -823,10 +833,11 @@ function StackSection(props: {
   readonly frames: ReadonlyArray<DesignNodeOf<"frame">>;
   readonly section: { expanded: boolean; onToggle: () => void };
   readonly onPatch: (patch: NodePatch, phase: EditPhase) => void;
+  readonly onAdd: (() => void) | undefined;
 }) {
   const gt = useGT();
   const layouts = props.frames.map((frame) => frame.layout);
-  const enabled = layouts.every((layout) => layout !== undefined);
+  const enabled = layouts.length > 0 && layouts.every((layout) => layout !== undefined);
   const update = (change: (layout: DesignStackLayout) => DesignStackLayout, phase: EditPhase) =>
     props.onPatch(
       (node) => (node.type === "frame" ? { layout: change(node.layout ?? DEFAULT_STACK) } : null),
@@ -837,7 +848,7 @@ function StackSection(props: {
     <InspectorSection
       title={gt`Stack layout`}
       {...props.section}
-      onAdd={enabled ? undefined : () => update((layout) => layout, "commit")}
+      onAdd={enabled ? undefined : (props.onAdd ?? (() => update((layout) => layout, "commit")))}
       addLabel={gt`Add stack layout`}
     >
       {enabled ? (
@@ -1100,6 +1111,12 @@ function TextSection(props: {
       (node) => (node.type === "text" ? { font: { ...node.font, ...change(node.font) } } : null),
       phase,
     );
+  const fontOnceLoaded = (
+    change: (font: DesignNodeOf<"text">["font"]) => Partial<DesignNodeOf<"text">["font"]>,
+  ) =>
+    void fontsReadyForNodes(
+      texts.map((text) => ({ ...text, font: { ...text.font, ...change(text.font) } })),
+    ).then(() => font(change, "commit"));
   const set = (fields: DesignNodeFields) => props.onPatch(() => fields, "commit");
   const family = shared(texts, (text) => text.font.family);
   const align = shared(texts, (text) => text.align ?? "left");
@@ -1112,7 +1129,7 @@ function TextSection(props: {
     <InspectorSection title={gt`Text`} {...props.section}>
       <DesignFontPicker
         value={family === MIXED ? null : family}
-        onChange={(next) => font(() => ({ family: next }), "commit")}
+        onChange={(next) => fontOnceLoaded(() => ({ family: next }))}
       />
       <FieldRow>
         <InspectorSelect
@@ -1122,7 +1139,7 @@ function TextSection(props: {
             return weight;
           })()}
           options={FONT_WEIGHTS.map((weight) => ({ value: String(weight), label: String(weight) }))}
-          onChange={(weight) => font(() => ({ weight: Number(weight) }), "commit")}
+          onChange={(weight) => fontOnceLoaded(() => ({ weight: Number(weight) }))}
         />
         <ScrubField
           label={gt({ context: "abbreviation of font size" })`Sz`}
@@ -1217,18 +1234,15 @@ function TextSection(props: {
                     : value.includes("strikethrough")
                       ? "strikethrough"
                       : "none";
-            font(
-              (current) => ({
-                weight: bold
-                  ? Math.max(current.weight, 700)
-                  : current.weight >= 600
-                    ? 400
-                    : current.weight,
-                italic: value.includes("italic"),
-                decoration: nextDecoration,
-              }),
-              "commit",
-            );
+            fontOnceLoaded((current) => ({
+              weight: bold
+                ? Math.max(current.weight, 700)
+                : current.weight >= 600
+                  ? 400
+                  : current.weight,
+              italic: value.includes("italic"),
+              decoration: nextDecoration,
+            }));
           }}
         >
           <Toggle value="bold" aria-label={gt`Bold`}>

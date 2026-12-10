@@ -2,7 +2,7 @@ import type { DesignEffect, DesignNode, DesignPaint, DesignStroke } from "@t3too
 
 import { descendants, type DesignReader } from "./doc";
 import { nodeLocalMatrix } from "./geometry";
-import { canvasFont, ensureFontsForNodes } from "./fonts";
+import { canvasFont, ensureFontsForNodes, transformText, wrapLines } from "./fonts";
 
 /** Resolves an asset to something drawable; null draws a placeholder. */
 export type LoadImage = (assetId: string) => Promise<HTMLImageElement | ImageBitmap | null>;
@@ -566,22 +566,6 @@ function drawCaps(ctx: Ctx, node: Extract<DesignNode, { type: "path" }>) {
   ctx.restore();
 }
 
-function transformText(text: string, transform: string | undefined): string {
-  switch (transform) {
-    case "uppercase":
-      return text.toUpperCase();
-    case "lowercase":
-      return text.toLowerCase();
-    case "capitalize":
-      return text.replace(
-        /(^|\s)(\S)/g,
-        (_match, space: string, char: string) => space + char.toUpperCase(),
-      );
-    default:
-      return text;
-  }
-}
-
 function drawText(ctx: Ctx, node: Extract<DesignNode, { type: "text" }>, images: Images) {
   const { font } = node;
   ctx.font = canvasFont(font);
@@ -615,33 +599,6 @@ interface TextBox {
   readonly verticalAlign: "top" | "middle" | "bottom";
   readonly wrap: boolean;
   readonly decoration: "none" | "underline" | "strikethrough";
-}
-
-interface Line {
-  readonly words: readonly string[];
-  readonly last: boolean;
-}
-
-function wrapLines(ctx: Ctx, text: string, width: number, wrap: boolean): Line[] {
-  const lines: Line[] = [];
-  for (const paragraph of text.split("\n")) {
-    if (!wrap) {
-      lines.push({ words: [paragraph], last: true });
-      continue;
-    }
-    let current: string[] = [];
-    for (const word of paragraph.split(" ")) {
-      const candidate = [...current, word].join(" ");
-      if (current.length > 0 && ctx.measureText(candidate).width > width) {
-        lines.push({ words: current, last: false });
-        current = [word];
-      } else {
-        current.push(word);
-      }
-    }
-    lines.push({ words: current, last: true });
-  }
-  return lines;
 }
 
 function drawTextLines(ctx: Ctx, text: string, box: TextBox) {
