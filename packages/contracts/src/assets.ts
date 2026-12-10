@@ -73,9 +73,10 @@ export const AssetResource = Schema.Union([
   Schema.TaggedStruct("environment-theme-background", {
     themeId: EnvironmentThemeId,
   }),
-  Schema.TaggedStruct("design-asset", {
+  // One URL for every image on a design board: the client swaps its last segment for an asset id,
+  // so a board with hundreds of images costs one mint instead of one per image.
+  Schema.TaggedStruct("design-board-assets", {
     boardKey: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
-    assetId: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
   }),
   Schema.TaggedStruct(SOURCE_CONTROL_MEDIA_ASSET, {
     cwd: TrimmedNonEmptyString.check(Schema.isMaxLength(ASSET_PATH_MAX_LENGTH)),

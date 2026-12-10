@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { parseClipboard, pasteClipboard, serializeClipboard } from "./clipboard";
 import { absoluteBox, applyChanges, childrenOf, descendants, worldBounds } from "./doc";
@@ -10,10 +10,14 @@ import {
   deletePage,
   duplicatePage,
   groupNodes,
+  moveAndReparentNodes,
   moveNodes,
   reorderNodes,
   reparentNodes,
+  resizeNode,
+  setNodeProps,
   ungroupNodes,
+  wrapInStack,
 } from "./ops";
 import { docOf, node, PAGE, session } from "./testFixtures";
 
@@ -32,6 +36,26 @@ const board = () =>
     node({ id: "a", type: "rect", order: "a1", x: 10, y: 20, w: 40, h: 40 }),
     node({ id: "b", type: "ellipse", order: "a2", x: 200, y: 50, w: 60, h: 30, rotation: 45 }),
     node({ id: "c", type: "rect", order: "a3", x: 0, y: 0, w: 10, h: 10 }),
+  ]);
+
+const rowStack = (ids: readonly string[]) =>
+  docOf([
+    node({
+      id: "stack",
+      type: "frame",
+      w: ids.length * 110 - 10,
+      layout: {
+        direction: "row",
+        gap: 10,
+        padding: [0, 0, 0, 0],
+        justify: "start",
+        align: "start",
+      },
+      sizing: { h: "hug", v: "hug" },
+    }),
+    ...ids.map((id, index) =>
+      node({ id, type: "rect", parentId: "stack", order: `a${index + 1}`, x: index * 110 }),
+    ),
   ]);
 
 describe("tree ops", () => {
@@ -150,7 +174,7 @@ describe("copies", () => {
     expect(roundBox(absoluteBox(s.doc, copyB!.id))).toEqual(before);
   });
 
-  it("duplicates a page with its tree and deletes it again, never the last page", () => {
+  it("duplicates a page with its tree and deletes it again, never the last page or into it", () => {
     const s = session(board());
     s.run((ctx) => groupNodes(ctx, ["a", "b"]));
     const copyPage = s.run((ctx) => duplicatePage(ctx, PAGE)).selection[0]!;
@@ -160,6 +184,13 @@ describe("copies", () => {
     expect(descendants(s.doc, copyRoots[1]!.id)).toHaveLength(2);
 
     expect(s.run((ctx) => deletePage(ctx, copyPage)).selection).toEqual([PAGE]);
+    const intoDeleted = { pageId: copyPage, parentId: null };
+    const clipboard = parseClipboard(serializeClipboard(s.doc, ["c"])!)!;
+    expect(s.run((ctx) => pasteClipboard(ctx, clipboard, intoDeleted)).changes.nodes).toEqual([]);
+    const created = s.run((ctx) =>
+      createNode(ctx, { type: "rect", x: 0, y: 0, w: 1, h: 1 }, intoDeleted),
+    );
+    expect(created.changes.nodes).toEqual([]);
     expect([...s.doc.records.nodes.values()].every((n) => n.pageId === PAGE)).toBe(true);
     expect(s.run((ctx) => deletePage(ctx, PAGE)).changes.tombstones).toEqual([]);
   });
@@ -230,6 +261,36 @@ describe("history", () => {
     expect(s.doc.node("a")).toMatchObject({ x: 15, fills: [{ type: "solid", color: "#ff0000" }] });
     expect(s.doc.node("b")).toBeUndefined();
   });
+
+  it("undo relayouts a stack whose children changed remotely since", () => {
+    const s = session(rowStack(["a", "b", "c"]));
+    const history = createDesignHistory();
+    const before = s.doc;
+    history.record(
+      before,
+      s.run((ctx) => resizeNode(ctx, "a", { x: 0, y: 0, w: 200, h: 100 })).changes,
+    );
+    s.apply(
+      resizeNode({ doc: s.doc, clock: s.clock, replicaId: "remote" }, "b", {
+        x: 210,
+        y: 0,
+        w: 50,
+        h: 100,
+      }).changes,
+    );
+
+    s.apply(history.undo(s.doc, s.clock, "tester")!);
+    expect(["a", "b", "c"].map((id) => [s.doc.node(id)!.x, s.doc.node(id)!.w])).toEqual([
+      [0, 100],
+      [110, 50],
+      [170, 100],
+    ]);
+    expect(s.doc.node("stack")!.w).toBe(270);
+
+    s.apply(history.redo(s.doc, s.clock, "tester")!);
+    expect(s.doc.node("c")!.x).toBe(270);
+    expect(s.doc.node("stack")!.w).toBe(370);
+  });
 });
 
 describe("merged trees", () => {
@@ -272,5 +333,76 @@ describe("merged trees", () => {
     expect(applyChanges(s.doc, { pages: [], nodes: [], tombstones: [], assets: [] }).doc).toBe(
       s.doc,
     );
+  });
+});
+
+describe("stacks", () => {
+  it("a lone group becomes a stack whose children reflow at the median gap", () => {
+    const s = session(
+      docOf([
+        node({ id: "r1", type: "rect", order: "a1", x: 0, y: 0, w: 50, h: 20 }),
+        node({ id: "r2", type: "rect", order: "a2", x: 110, y: 5, w: 50, h: 20 }),
+        node({ id: "r3", type: "rect", order: "a3", x: 230, y: 0, w: 50, h: 20 }),
+        node({ id: "r4", type: "rect", order: "a4", x: 370, y: 10, w: 50, h: 20 }),
+      ]),
+    );
+    const groupId = s.run((ctx) => groupNodes(ctx, ["r1", "r2", "r3", "r4"])).selection[0]!;
+    const edit = s.run((ctx) => wrapInStack(ctx, [groupId]));
+    expect(edit.selection).toEqual([groupId]);
+    expect(s.doc.node(groupId)).toMatchObject({
+      type: "frame",
+      layout: { direction: "row", gap: 70 },
+      w: 410,
+      h: 20,
+    });
+    expect(["r1", "r2", "r3", "r4"].map((id) => s.doc.node(id)!.x)).toEqual([0, 120, 240, 360]);
+    expect(["r1", "r2", "r3", "r4"].map((id) => s.doc.node(id)!.y)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("dragging a child out of a stack drops it where it was dragged and the stack hugs the rest", () => {
+    const s = session(rowStack(["a", "b"]));
+    s.run((ctx) =>
+      moveAndReparentNodes(ctx, ["b"], { x: 500, y: 500 }, { pageId: PAGE, parentId: null }),
+    );
+    expect(s.doc.node("b")).toMatchObject({ parentId: null, x: 610, y: 500 });
+    expect(s.doc.node("stack")).toMatchObject({ w: 100, h: 100 });
+    expect(s.doc.node("a")).toMatchObject({ x: 0, y: 0 });
+  });
+});
+
+describe("text auto-size", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("refits a grow-to-fit text layer when its font changes", () => {
+    class FakeCanvas {
+      getContext() {
+        return {
+          font: "",
+          measureText(this: { font: string }, text: string) {
+            const size = Number(/([\d.]+)px/.exec(this.font)![1]);
+            const bold = /^(italic )?[6-9]00 /.test(this.font);
+            return { width: text.length * size * (bold ? 0.6 : 0.5) };
+          },
+        };
+      }
+    }
+    vi.stubGlobal("OffscreenCanvas", FakeCanvas);
+    const s = session(
+      docOf([
+        node({
+          id: "t",
+          type: "text",
+          w: 128,
+          h: 22,
+          text: "Hello",
+          autoSize: "width",
+          font: { family: "Inter", size: 16, weight: 400 },
+        }),
+      ]),
+    );
+    s.run((ctx) => setNodeProps(ctx, ["t"], { font: { family: "Inter", size: 32, weight: 700 } }));
+    expect(s.doc.node("t")).toMatchObject({ w: 96, h: 44 });
   });
 });

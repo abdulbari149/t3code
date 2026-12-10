@@ -14,12 +14,14 @@ export type ImageWorkerTask =
       quality: number;
     }
   | { kind: "fit"; file: Blob; mimeType: string; quality: number }
-  | { kind: "thumbnail"; file: Blob };
+  | { kind: "thumbnail"; file: Blob }
+  | { kind: "fitWithin"; url: string; maxEdges: ReadonlyArray<number> };
 
 export interface ImageWorkerResults {
   encode: Blob | null;
   fit: { blob: Blob; imageSize: ImageSize } | null;
   thumbnail: string | null;
+  fitWithin: ReadonlyArray<Blob | null> | null;
 }
 
 export type ImageWorkerResponse =
@@ -48,6 +50,42 @@ async function encodeBitmap(task: Extract<ImageWorkerTask, { kind: "encode" }>) 
   }
 }
 
+/**
+ * Copies of the image at `url` whose longer edge is each of `maxEdges`, from one decode; null in
+ * place of a size the image already fits.
+ */
+async function fitWithin(task: Extract<ImageWorkerTask, { kind: "fitWithin" }>) {
+  const response = await fetch(task.url);
+  if (!response.ok) return null;
+  const blob = await response.blob();
+  // Vectors stay sharp at any size and a still copy would freeze an animation.
+  if (blob.type === "image/svg+xml" || blob.type === "image/gif") return null;
+  const full = await createImageBitmap(blob);
+  try {
+    return await Promise.all(
+      task.maxEdges.map(async (maxEdge) => {
+        const scale = maxEdge / Math.max(full.width, full.height);
+        if (scale >= 1) return null;
+        const width = Math.max(1, Math.round(full.width * scale));
+        const height = Math.max(1, Math.round(full.height * scale));
+        const canvas = new OffscreenCanvas(width, height);
+        const context = canvas.getContext("2d");
+        if (!context) return null;
+        context.imageSmoothingQuality = "high";
+        context.drawImage(full, 0, 0, width, height);
+        // JPEG encodes fastest; other formats may carry transparency.
+        return canvas.convertToBlob(
+          blob.type === "image/jpeg"
+            ? { type: "image/jpeg", quality: 0.85 }
+            : { type: "image/webp" },
+        );
+      }),
+    );
+  } finally {
+    full.close();
+  }
+}
+
 async function run(task: ImageWorkerTask): Promise<ImageWorkerResults[ImageWorkerTask["kind"]]> {
   // Without a canvas here the shared helpers report "nothing to do"; the page must draw instead.
   if (typeof OffscreenCanvas !== "function") throw new Error("OffscreenCanvas unavailable");
@@ -60,6 +98,8 @@ async function run(task: ImageWorkerTask): Promise<ImageWorkerResults[ImageWorke
       const blob = await renderThumbnail(task.file, encodeCanvasOnThisThread);
       return blob ? readAsDataUrl(blob) : null;
     }
+    case "fitWithin":
+      return fitWithin(task);
   }
 }
 

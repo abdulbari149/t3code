@@ -100,6 +100,95 @@ export function canvasFont(font: DesignFont): string {
   return `${font.italic ? "italic " : ""}${Math.round(font.weight)} ${font.size}px ${fontStack(font.family)}`;
 }
 
+export function transformText(text: string, transform: string | undefined): string {
+  switch (transform) {
+    case "uppercase":
+      return text.toUpperCase();
+    case "lowercase":
+      return text.toLowerCase();
+    case "capitalize":
+      return text.replace(
+        /(^|\s)(\S)/g,
+        (_match, space: string, char: string) => space + char.toUpperCase(),
+      );
+    default:
+      return text;
+  }
+}
+
+type MeasureContext = Pick<CanvasRenderingContext2D, "font" | "measureText"> & {
+  letterSpacing?: string;
+};
+
+export interface TextLine {
+  readonly words: readonly string[];
+  readonly last: boolean;
+}
+
+export function wrapLines(
+  ctx: Pick<MeasureContext, "measureText">,
+  text: string,
+  width: number,
+  wrap: boolean,
+): TextLine[] {
+  const lines: TextLine[] = [];
+  for (const paragraph of text.split("\n")) {
+    if (!wrap) {
+      lines.push({ words: [paragraph], last: true });
+      continue;
+    }
+    let current: string[] = [];
+    for (const word of paragraph.split(" ")) {
+      const candidate = [...current, word].join(" ");
+      if (current.length > 0 && ctx.measureText(candidate).width > width) {
+        lines.push({ words: current, last: false });
+        current = [word];
+      } else {
+        current.push(word);
+      }
+    }
+    lines.push({ words: current, last: true });
+  }
+  return lines;
+}
+
+let measureContext: MeasureContext | null = null;
+
+function textMeasureContext(): MeasureContext | null {
+  if (measureContext) return measureContext;
+  if (typeof OffscreenCanvas !== "undefined") {
+    measureContext = new OffscreenCanvas(1, 1).getContext("2d");
+  } else if (typeof document !== "undefined") {
+    measureContext = document.createElement("canvas").getContext("2d");
+  }
+  return measureContext;
+}
+
+const DEFAULT_LINE_HEIGHT = 1.375;
+
+/**
+ * The box an auto-sizing text layer needs for its text and font: width and height for `width`,
+ * height at the current width otherwise. Null for fixed text or where no canvas can measure.
+ */
+export function measureTextBox(
+  node: Extract<DesignNode, { type: "text" }>,
+): { w: number; h: number } | null {
+  const autoSize = node.autoSize ?? "height";
+  if (autoSize === "fixed") return null;
+  const ctx = textMeasureContext();
+  if (!ctx) return null;
+  const { font } = node;
+  ctx.font = canvasFont(font);
+  ctx.letterSpacing = `${font.letterSpacing ?? 0}px`;
+  const text = transformText(node.text, font.transform);
+  const lineHeight = font.size * (font.lineHeight ?? DEFAULT_LINE_HEIGHT);
+  const lines = wrapLines(ctx, text, node.w, autoSize === "height");
+  const h = Math.ceil(lines.length * lineHeight);
+  if (autoSize === "height") return { w: node.w, h };
+  const widest = Math.max(...lines.map((line) => ctx.measureText(line.words.join(" ")).width));
+  return { w: Math.max(1, Math.ceil(widest)), h };
+}
+
 const loaded = new Map<string, Promise<boolean>>();
 
 /**
@@ -194,4 +283,15 @@ export async function ensureFontsForNodes(nodes: Iterable<DesignNode>): Promise<
     );
   }
   await Promise.allSettled(loads);
+}
+
+/**
+ * `ensureFontsForNodes`, but resolves after `timeoutMs` at the latest: an edit that remeasures
+ * text waits for its face so the measure is right, yet never hangs on a font that won't load.
+ */
+export function fontsReadyForNodes(nodes: Iterable<DesignNode>, timeoutMs = 1500): Promise<void> {
+  return Promise.race([
+    ensureFontsForNodes(nodes),
+    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
 }

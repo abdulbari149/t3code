@@ -10,6 +10,7 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ColorSwatchFill, DesignColorPicker, type ColorPhase } from "./DesignColorPicker";
 import { alphaPercent, displayHex } from "./designColor";
+import { deepEqual } from "./engine";
 
 export const MIXED = Symbol("mixed");
 export type Mixed<T> = T | typeof MIXED;
@@ -20,7 +21,7 @@ export function shared<T, V>(items: ReadonlyArray<T>, read: (item: T) => V): Mix
   if (items.length === 0) return MIXED;
   const first = read(items[0]!);
   for (let index = 1; index < items.length; index++) {
-    if (!Object.is(read(items[index]!), first)) return MIXED;
+    if (!deepEqual(read(items[index]!), first)) return MIXED;
   }
   return first;
 }

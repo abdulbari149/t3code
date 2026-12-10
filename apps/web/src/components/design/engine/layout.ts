@@ -282,7 +282,12 @@ interface SettleOutcome {
 function settleStack(draft: DesignDraft, frame: DesignNode): SettleOutcome {
   if (!isStackFrame(frame)) return { changed: false, resizedChildren: [] };
   const flow = draft.children(frame.id, frame.pageId).filter(isStackFlowChild);
-  const result = resolveStackLayout(frame, flow);
+  const items = flow.map((child) => flowItem(draft, child));
+  const stretched = stretchedHugDimension(draft, frame);
+  const result = resolveStackLayout(
+    frame.sizing && stretched ? { ...frame, sizing: fixedOn(frame.sizing, stretched) } : frame,
+    items,
+  );
   const resizedChildren: string[] = [];
   for (const child of flow) {
     const box = result.boxes.get(child.id);
@@ -291,9 +296,39 @@ function settleStack(draft: DesignDraft, frame: DesignNode): SettleOutcome {
     setNodeBox(draft, child, box);
     if (sizeChanged) resizedChildren.push(child.id);
   }
-  const changed = !near(frame.w, result.w) || !near(frame.h, result.h);
-  if (changed) draft.put({ ...frame, w: result.w, h: result.h });
-  return { changed, resizedChildren };
+  const resized = !near(frame.w, result.w) || !near(frame.h, result.h);
+  if (resized) draft.put({ ...frame, w: result.w, h: result.h });
+  const natural = stretched ? resolveStackLayout(frame, items)[stretched] : undefined;
+  const parentStale = natural !== undefined && !near(natural, result[stretched!]);
+  return { changed: resized || parentStale, resizedChildren };
+}
+
+/**
+ * The dimension a parent stack stretches while this frame hugs it. The parent's stretch wins, so
+ * the two never fight over that size; the frame's hugged size only feeds the parent's measure.
+ */
+function stretchedHugDimension(draft: DesignDraft, frame: DesignNode): "w" | "h" | null {
+  if (!isStackFrame(frame) || frame.parentId === null || !isStackFlowChild(frame)) return null;
+  const parent = draft.node(frame.parentId);
+  if (!isStackFrame(parent) || parent.layout.align !== "stretch") return null;
+  if (parent.layout.direction === "row") return frame.sizing?.v === "hug" ? "h" : null;
+  return frame.sizing?.h === "hug" ? "w" : null;
+}
+
+function fixedOn(
+  sizing: { readonly h: Sizing; readonly v: Sizing },
+  dimension: "w" | "h",
+): { readonly h: Sizing; readonly v: Sizing } {
+  return dimension === "w" ? { ...sizing, h: "fixed" } : { ...sizing, v: "fixed" };
+}
+
+/** A stretched child that hugs offers its content size, so a hugging parent still fits it. */
+function flowItem(draft: DesignDraft, child: DesignNode): StackItem {
+  const stretched = stretchedHugDimension(draft, child);
+  if (!stretched || !isStackFrame(child)) return child;
+  const own = draft.children(child.id, child.pageId).filter(isStackFlowChild);
+  const natural = resolveStackLayout(child, own);
+  return stretched === "w" ? { ...child, w: natural.w } : { ...child, h: natural.h };
 }
 
 function settleGroup(draft: DesignDraft, group: DesignNode): SettleOutcome {

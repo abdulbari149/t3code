@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { hitTestMarquee, hitTestPoint } from "./hitTest";
+import { worldMatrix } from "./doc";
+import { applyMatrix } from "./geometry";
+import { findDropContainer, hitTestMarquee, hitTestPoint } from "./hitTest";
 import { computeSnap } from "./snap";
 import { docOf, node, PAGE } from "./testFixtures";
 
@@ -22,6 +24,21 @@ describe("hitTestPoint", () => {
     expect(hitTestPoint(doc, PAGE, { x: 240, y: 60 })).toBe("screen");
     expect(hitTestPoint(doc, PAGE, { x: 695, y: 5 })).toBeNull();
     expect(hitTestPoint(doc, PAGE, { x: 650, y: 25 })).toBe("free");
+  });
+});
+
+describe("findDropContainer", () => {
+  it("counts a press on a frame's edge or corner as inside it", () => {
+    const frames = docOf([
+      node({ id: "outer", type: "frame", x: 0, y: 0, w: 400, h: 400, rotation: 30 }),
+      node({ id: "inner", type: "frame", parentId: "outer", x: 100, y: 100, w: 100, h: 100 }),
+    ]);
+    const at = (x: number, y: number) => applyMatrix(worldMatrix(frames, "outer"), { x, y });
+    expect(findDropContainer(frames, PAGE, at(100, 100))).toBe("inner");
+    expect(findDropContainer(frames, PAGE, at(200, 200))).toBe("inner");
+    expect(findDropContainer(frames, PAGE, at(99.6, 150))).toBe("inner");
+    expect(findDropContainer(frames, PAGE, at(98, 150))).toBe("outer");
+    expect(findDropContainer(frames, PAGE, at(-2, 50))).toBeNull();
   });
 });
 

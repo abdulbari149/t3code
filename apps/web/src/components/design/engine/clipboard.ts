@@ -1,4 +1,5 @@
 import type { DesignAsset, DesignNode } from "@t3tools/contracts";
+import { emptyDesignChangeSet } from "@t3tools/shared/designBoard";
 
 import { absoluteBox, ancestors, descendants, worldMatrix, type DesignDoc } from "./doc";
 import { DesignDraft } from "./draft";
@@ -106,7 +107,8 @@ export interface DesignPasteEdit extends DesignEdit {
 }
 
 /**
- * Pastes with fresh ids into `target` (the page root if that parent is gone), on top. With `at`
+ * Pastes with fresh ids into `target` (the page root if that parent is gone, nothing if the page
+ * is gone), on top. With `at`
  * (world point) the pasted bundle is centered there; otherwise it keeps its copied world position.
  */
 export function pasteClipboard(
@@ -117,6 +119,7 @@ export function pasteClipboard(
 ): DesignPasteEdit {
   const draft = new DesignDraft(ctx.doc);
   const target = liveInsertTarget(draft, requested);
+  if (!target) return { changes: emptyDesignChangeSet(), selection: [], requiredAssets: [] };
   const newId = ctx.newId ?? newDesignId;
   const ids = new Map<string, string>();
   for (const node of clipboard.nodes) ids.set(node.id, newId());

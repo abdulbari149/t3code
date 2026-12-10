@@ -272,6 +272,7 @@ export function RightPanelSurfaceContent(props: {
             environmentId={props.environmentId}
             projectId={props.files.projectId}
             composerDraftTarget={props.composerDraftTarget}
+            panelThreadRef={threadRef}
             visible={visible}
           />
         </Suspense>
