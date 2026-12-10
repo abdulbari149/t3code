@@ -1,0 +1,191 @@
+name: Fork release
+
+# Builds unsigned desktop installers for this fork and publishes them as a
+# prerelease on the fork's GitHub Releases. Run it by hand from the Actions tab
+# and tick the platforms to build. Builds use the nightly version scheme, so the
+# packaged app's updater follows this fork's releases (GITHUB_REPOSITORY), not
+# upstream's. See fork/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: Windows x64 installer (.exe)
+        type: boolean
+        default: true
+      macos:
+        description: macOS Apple Silicon (.dmg)
+        type: boolean
+        default: false
+      linux:
+        description: Linux x64 (.AppImage and .deb)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare
+    if: github.repository != 'pingdotgg/t3code'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: apps/desktop/package.json
+          sparse-checkout-cone-mode: false
+
+      - id: version
+        name: Resolve version
+        run: |
+          base="$(jq -r .version apps/desktop/package.json)"
+          IFS=. read -r major minor patch <<<"$base"
+          echo "version=${major}.${minor}.$((patch + 1))-nightly.$(date -u +%Y%m%d).${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - id: matrix
+        name: Select platforms
+        env:
+          WINDOWS: ${{ inputs.windows }}
+          MACOS: ${{ inputs.macos }}
+          LINUX: ${{ inputs.linux }}
+        run: |
+          matrix="$(jq -nc --arg w "$WINDOWS" --arg m "$MACOS" --arg l "$LINUX" '{include: [
+            (select($w == "true") | {label: "Windows x64", runner: "ubuntu-24.04", platform: "win", target: "nsis", arch: "x64", rust_target: "x86_64-pc-windows-msvc"}),
+            (select($m == "true") | {label: "macOS arm64", runner: "macos-15", platform: "mac", target: "dmg", arch: "arm64", rust_target: "aarch64-apple-darwin"}),
+            (select($l == "true") | {label: "Linux x64", runner: "ubuntu-24.04", platform: "linux", target: "AppImage", arch: "x64", rust_target: "x86_64-unknown-linux-gnu"})
+          ]}')"
+          if [[ "$(jq '.include | length' <<<"$matrix")" == 0 ]]; then
+            echo "Tick at least one platform." >&2
+            exit 1
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.label }}
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          targets: ${{ matrix.rust_target }}
+
+      - name: Install cargo-xwin
+        if: matrix.platform == 'win'
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-xwin@0.23.1
+
+      - name: Build resource monitor
+        shell: bash
+        run: cargo ${{ matrix.platform == 'win' && 'xwin build' || 'build' }} --locked --release --manifest-path native/resource-monitor/Cargo.toml --target "${{ matrix.rust_target }}"
+
+      - name: Install Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev pkg-config libgtk-3-0t64 libnss3 libasound2t64 libgbm1 imagemagick
+
+      - name: Align package versions to release version
+        run: node scripts/update-release-package-versions.ts "${{ needs.prepare.outputs.version }}"
+
+      - name: Build desktop artifact
+        env:
+          T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: true
+        run: >-
+          vp run dist:desktop:artifact
+          --platform "${{ matrix.platform }}"
+          --target "${{ matrix.target }}"
+          --arch "${{ matrix.arch }}"
+          --build-version "${{ needs.prepare.outputs.version }}"
+          --verbose
+
+      - name: Collect release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p release-publish
+          for file in release/*.{dmg,zip,AppImage,deb,exe,blockmap,yml}; do
+            [[ "$file" == */builder-debug.yml ]] && continue
+            cp "$file" release-publish/
+          done
+          ls -la release-publish
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
+          path: release-publish/*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish release
+    needs: [prepare, build]
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download desktop artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(release-assets/*)
+          if [[ ${#assets[@]} -eq 0 ]]; then
+            echo "Every build failed; nothing to publish." >&2
+            exit 1
+          fi
+          {
+            echo "Unsigned build of [$GITHUB_REPOSITORY](https://github.com/$GITHUB_REPOSITORY) at \`${GITHUB_SHA::12}\`, rebased on upstream T3 Code."
+            echo
+            echo "- **Windows**: run the \`.exe\`. SmartScreen warns because it is unsigned: click *More info* → *Run anyway*."
+            echo "- **macOS**: open the \`.dmg\` and drag T3 Code to Applications, then run \`xattr -cr /Applications/T3\\ Code*.app\` once (the app is unsigned)."
+            echo "- **Linux**: \`chmod +x T3-Code-*.AppImage && ./T3-Code-*.AppImage\`, or \`sudo apt install ./T3-Code-*.deb\`."
+            [[ "$BUILD_RESULT" == success ]] || echo -e "\n> Some platforms failed to build; see the workflow run."
+          } > notes.md
+          gh release create "v$VERSION" "${assets[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "T3 Code (fork) $VERSION" \
+            --notes-file notes.md
