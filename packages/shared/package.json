@@ -656,6 +656,18 @@
       "types": "./src/atomicWrite.ts",
       "import": "./src/atomicWrite.ts"
     },
+    "./designBoard": {
+      "types": "./src/designBoard.ts",
+      "import": "./src/designBoard.ts"
+    },
+    "./designBoardFixture": {
+      "types": "./src/designBoardFixture.ts",
+      "import": "./src/designBoardFixture.ts"
+    },
+    "./designGeometry": {
+      "types": "./src/designGeometry.ts",
+      "import": "./src/designGeometry.ts"
+    },
     "./mcpResponsePayloads": {
       "types": "./src/mcpResponsePayloads.ts",
       "import": "./src/mcpResponsePayloads.ts"

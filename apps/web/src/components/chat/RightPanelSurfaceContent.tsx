@@ -47,6 +47,9 @@ const DevicePanel = lazy(() =>
   import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
 );
 const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
+const DesignPanel = lazy(() =>
+  import("../design/DesignPanel").then((module) => ({ default: module.DesignPanel })),
+);
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
@@ -258,6 +261,19 @@ export function RightPanelSurfaceContent(props: {
       return (
         <Suspense fallback={null}>
           <ThreadPullRequestsPanel threadRef={threadRef} />
+        </Suspense>
+      );
+    case "design":
+      if (!props.files.projectId) return null;
+      return (
+        <Suspense fallback={null}>
+          <DesignPanel
+            key={`${props.environmentId}:${props.files.projectId}`}
+            environmentId={props.environmentId}
+            projectId={props.files.projectId}
+            composerDraftTarget={props.composerDraftTarget}
+            visible={visible}
+          />
         </Suspense>
       );
     case "subagents":

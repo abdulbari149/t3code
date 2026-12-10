@@ -73,6 +73,10 @@ export const AssetResource = Schema.Union([
   Schema.TaggedStruct("environment-theme-background", {
     themeId: EnvironmentThemeId,
   }),
+  Schema.TaggedStruct("design-asset", {
+    boardKey: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+    assetId: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
+  }),
   Schema.TaggedStruct(SOURCE_CONTROL_MEDIA_ASSET, {
     cwd: TrimmedNonEmptyString.check(Schema.isMaxLength(ASSET_PATH_MAX_LENGTH)),
     url: TrimmedNonEmptyString.check(Schema.isMaxLength(2048)),

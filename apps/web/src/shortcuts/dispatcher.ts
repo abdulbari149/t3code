@@ -2,6 +2,7 @@ import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/cont
 
 import { resolveShortcutCommand, type ShortcutMatchContext } from "../keybindings";
 import { isEditableFocused } from "../lib/editableFocus";
+import { isShortcutClaimedInPath } from "../lib/keyshortcutClaims";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { isTerminalFocused } from "../lib/terminalFocus";
 import { isModelPickerOpen } from "../modelPickerVisibility";
@@ -90,6 +91,7 @@ function scopeCommandHandler(scope: CommandScope, event: KeyboardEvent) {
 function runScope(scope: CommandScope, event: KeyboardEvent): boolean {
   const { options } = scope;
   if (options.when && !options.when(event)) return false;
+  if (isShortcutClaimedInPath(event)) return false;
   if (options.onKeyDown && options.onKeyDown(event) !== false) return true;
   const handler = scopeCommandHandler(scope, event);
   if (handler === undefined) return false;

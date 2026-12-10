@@ -104,6 +104,7 @@ import {
   ProjectSearchEntriesError,
   ProjectWriteFileError,
   ProjectMutationError,
+  DesignBoardError,
   ProviderUploadFeedbackError,
   ProviderSetupError,
   RelayClientInstallFailedError,
@@ -283,6 +284,7 @@ import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as ThreadWorkspaceService from "./project/ThreadWorkspaceService.ts";
 import { mutateProjectWithClone } from "./project/ProjectMutation.ts";
 import * as ProjectCloneTracker from "./project/ProjectCloneTracker.ts";
+import * as DesignBoardStore from "./design/DesignBoardStore.ts";
 import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolver.ts";
 import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
@@ -349,6 +351,9 @@ import { requestUrl } from "./requestUrl.ts";
 
 const CONFIG_DISCOVERY_TIMEOUT = Duration.seconds(5);
 const isProviderUploadFeedbackError = Schema.is(ProviderUploadFeedbackError);
+// The wire error carries only the message; each service error's message is fixed and safe to show.
+const toDesignBoardError = (cause: DesignBoardStore.DesignBoardStoreError) =>
+  new DesignBoardError({ message: cause.message });
 const isOrchestratorThreadAlreadyExistsError = Schema.is(
   Orchestrator.OrchestratorThreadAlreadyExistsError,
 );
@@ -2109,6 +2114,7 @@ export const layerWsRpc = (
       const usageLimitSources = yield* UsageLimitSources.UsageLimitSources;
       const worktreeSetupTracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
       const projectCloneTracker = yield* ProjectCloneTracker.ProjectCloneTracker;
+      const designBoards = yield* DesignBoardStore.DesignBoardStore;
       const repositoryIdentityResolver =
         yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
@@ -4038,6 +4044,18 @@ export const layerWsRpc = (
                 }),
             ),
           ),
+        [WS_METHODS.designBoardsOpen]: (input) =>
+          designBoards.open(input.projectId).pipe(Effect.mapError(toDesignBoardError)),
+        [WS_METHODS.designBoardsApply]: (input) =>
+          designBoards.apply(input).pipe(Effect.mapError(toDesignBoardError)),
+        [WS_METHODS.designBoardsPull]: (input) =>
+          designBoards.pull(input).pipe(Effect.mapError(toDesignBoardError)),
+        [WS_METHODS.designBoardsSubscribe]: (input) =>
+          designBoards.subscribe(input).pipe(Stream.mapError(toDesignBoardError)),
+        [WS_METHODS.designBoardsPutAsset]: (input) =>
+          designBoards.putAsset(input).pipe(Effect.mapError(toDesignBoardError)),
+        [WS_METHODS.designBoardsGetAsset]: (input) =>
+          designBoards.getAsset(input).pipe(Effect.mapError(toDesignBoardError)),
         [WS_METHODS.shellOpenInEditor]: (input) => externalLauncher.launchEditor(input),
         [WS_METHODS.filesystemGetMetadata]: (input) => workspaceFileSystem.getMetadata(input),
         [WS_METHODS.filesystemBrowse]: (input) =>
@@ -4079,6 +4097,7 @@ export const layerWsRpc = (
               input.resource._tag === "attachment" ||
               input.resource._tag === "native-app-icon" ||
               input.resource._tag === "environment-theme-background" ||
+              input.resource._tag === "design-asset" ||
               input.resource._tag === "tool-output-image" ||
               input.resource._tag === SOURCE_CONTROL_MEDIA_ASSET ||
               // A network path is served only from the thread's project, looked up below.
