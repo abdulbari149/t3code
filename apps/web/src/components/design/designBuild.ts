@@ -6,6 +6,7 @@ import {
   type DraftId,
   useComposerDraftStore,
 } from "~/composerDraftStore";
+import { useRightPanelStore } from "~/rightPanelStore";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 
 import { readComposerImageBytes } from "../chat/composerAttachmentFiles";
@@ -93,8 +94,8 @@ function buildPrompt(
 }
 
 /**
- * Renders each frame to PNG, attaches the images to the composer and adds the build prompt.
- * Returns how many images were attached.
+ * Restores a maximized panel so the composer shows, renders each frame to PNG, attaches the images
+ * to the composer and adds the build prompt. Returns how many images were attached.
  */
 export async function buildFramesIntoComposer(input: {
   readonly board: DesignBoardClient;
@@ -102,7 +103,9 @@ export async function buildFramesIntoComposer(input: {
   readonly page: DesignPage;
   readonly frames: ReadonlyArray<DesignNode>;
   readonly composerDraftTarget: ScopedThreadRef | DraftId;
+  readonly panelThreadRef: ScopedThreadRef;
 }): Promise<number> {
+  useRightPanelStore.getState().setMaximized(input.panelThreadRef, false);
   const images: ComposerImageAttachment[] = [];
   for (const frame of input.frames) {
     const blob = await renderNodePng(input.board, input.reader, frame, 2);

@@ -33,6 +33,7 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
+import { designBoardDirName } from "../design/designBoardPaths.ts";
 import * as AssetSigner from "./AssetSigner.ts";
 import * as WorkspacePreviewRevisions from "./WorkspacePreviewRevisions.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -292,6 +293,32 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
 
       yield* fs.remove(imagePath);
       expect(yield* resolveAsset(token, suffix.slice(separator + 1))).toBeNull();
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
+  );
+
+  it.effect("serves a design board's images from one board URL and nothing beside them", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const { stateDir } = yield* ServerConfig.ServerConfig;
+      const boardKey = "project:design-test";
+      const boardDir = `${stateDir}/design/${designBoardDirName(boardKey)}`;
+      const assetId = "a".repeat(64);
+      yield* fs.makeDirectory(`${boardDir}/assets`, { recursive: true });
+      yield* fs.writeFile(`${boardDir}/assets/${assetId}.png`, screenshotPng);
+      yield* fs.writeFileString(`${boardDir}/board.json`, "{}");
+      const result = yield* issueAssetUrl({ resource: { _tag: "design-board-assets", boardKey } });
+      const suffix = result.relativeUrl.slice(`${ASSET_ROUTE_PREFIX}/`.length);
+      const token = suffix.slice(0, suffix.indexOf("/"));
+      expect(yield* decodeCreateUrlResult(result)).toEqual(result);
+      expect(yield* resolveAsset(token, suffix.slice(suffix.indexOf("/") + 1))).toBeNull();
+      expect(yield* resolveAsset(token, assetId)).toMatchObject({
+        kind: "file",
+        mimeType: "image/png",
+      });
+      expect(yield* resolveAsset(token, "b".repeat(64))).toBeNull();
+      expect(yield* resolveAsset(token, "../board.json")).toBeNull();
+      expect(yield* resolveAsset(token, "")).toBeNull();
+      expect(yield* resolveAsset(`${token}tampered`, assetId)).toBeNull();
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 

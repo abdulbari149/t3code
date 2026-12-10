@@ -33,6 +33,7 @@ export {
   topLevelAncestor,
 } from "./doc";
 export { type StackItem, type StackResult } from "./layout";
+export { deepEqual } from "./draft";
 export {
   type OpContext,
   type DesignEdit,
@@ -44,6 +45,7 @@ export {
   createNode,
   setNodeProps,
   moveNodes,
+  moveAndReparentNodes,
   resizeNode,
   scaleNodes,
   rotateNodes,
@@ -94,4 +96,5 @@ export {
   fontStack,
   loadDesignFont,
   ensureFontsForNodes,
+  fontsReadyForNodes,
 } from "./fonts";

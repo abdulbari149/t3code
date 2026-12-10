@@ -1,6 +1,7 @@
 import type { DesignStackLayout } from "@t3tools/contracts";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
+import { DesignDraft } from "./draft";
 import { resolveStackLayout } from "./layout";
 import { createNode, setNodeProps } from "./ops";
 import { docOf, node, PAGE, session } from "./testFixtures";
@@ -97,5 +98,43 @@ describe("layout in ops", () => {
     s.run((ctx) => setNodeProps(ctx, ["a"], { hidden: true }));
     expect(s.doc.node("new-1")).toMatchObject({ x: 0 });
     expect(s.doc.node("stack")).toMatchObject({ w: 20 });
+  });
+
+  it("a hugging stack inside a stretching one takes the stretched size and settles at once", () => {
+    const doc = (outerSizing: "fixed" | "hug") =>
+      docOf([
+        node({
+          id: "outer",
+          type: "frame",
+          w: 400,
+          h: 300,
+          layout: stack({ direction: "column", padding: [0, 0, 0, 0], align: "stretch" }),
+          sizing: { h: outerSizing, v: "fixed" },
+        }),
+        node({
+          id: "inner",
+          type: "frame",
+          parentId: "outer",
+          w: 100,
+          h: 50,
+          layout: stack({ padding: [0, 0, 0, 0] }),
+          sizing: { h: "hug", v: "hug" },
+        }),
+        node({ id: "r", type: "rect", parentId: "inner", w: 100, h: 50 }),
+      ]);
+    const puts = vi.spyOn(DesignDraft.prototype, "put");
+
+    const fixed = session(doc("fixed"));
+    fixed.run((ctx) => setNodeProps(ctx, ["r"], { w: 120 }));
+    expect(puts.mock.calls.length).toBeLessThan(20);
+    expect(fixed.doc.node("inner")).toMatchObject({ w: 400, h: 50 });
+
+    const hugging = session(doc("hug"));
+    hugging.run((ctx) => setNodeProps(ctx, ["r"], { w: 160 }));
+    expect(hugging.doc.node("outer")!.w).toBe(160);
+    expect(hugging.doc.node("inner")!.w).toBe(160);
+    hugging.run((ctx) => setNodeProps(ctx, ["r"], { w: 90 }));
+    expect(hugging.doc.node("outer")!.w).toBe(90);
+    puts.mockRestore();
   });
 });

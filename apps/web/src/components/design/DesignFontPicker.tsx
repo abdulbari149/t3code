@@ -60,7 +60,6 @@ export function DesignFontPicker(props: {
       }}
       onValueChange={(family) => {
         if (typeof family !== "string") return;
-        void loadDesignFont(family);
         props.onChange(family);
         setOpen(false);
       }}
