@@ -25,6 +25,7 @@ import {
 import { useDiffPanelStore } from "../../diffPanelStore";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
+  selectActiveRightPanel,
   selectSelectedRightPanelSurface,
   selectThreadPanelOpen,
   selectThreadRightPanelState,
@@ -381,7 +382,12 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     "diff.toggle": () => onToggleDiff(),
     "design.toggle": () => {
       if (activeThreadRef && activeProject) {
-        useRightPanelStore.getState().toggle(activeThreadRef, "design");
+        const store = useRightPanelStore.getState();
+        if (selectActiveRightPanel(store.byThreadKey, activeThreadRef) === "design") {
+          store.toggleVisibility(activeThreadRef);
+        } else {
+          store.open(activeThreadRef, "design");
+        }
       }
     },
   } satisfies ChatShortcutCommands;

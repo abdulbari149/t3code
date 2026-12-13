@@ -159,6 +159,7 @@ export function createDesignBoardEnvironmentAtoms<R, E>(
                 input: { boardKey: input.boardKey, sinceRev: restarted ? 0 : known },
               })
               .pipe(
+                // oxlint-disable-next-line t3code/no-unbounded-retry -- a missed pull leaves the board stale; the capped backoff runs until the subscription is interrupted
                 Effect.retry(PULL_RETRY),
                 Effect.map((result) => {
                   known = restarted ? result.serverRev : Math.max(known, result.serverRev);

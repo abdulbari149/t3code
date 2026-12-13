@@ -19,7 +19,7 @@ export function observeRev(clock: DesignClock, rev: DesignRev): void {
   if (rev.at > clock.last) clock.last = rev.at;
 }
 
-// @effect-diagnostics-next-line globalDate:off -- Editors stamp revs synchronously, outside Effect.
+// oxlint-disable-next-line effecttsgo/global-date -- Editors stamp revs synchronously, outside Effect.
 export function nextRev(clock: DesignClock, replicaId: string, now = Date.now()): DesignRev {
   // Revs must stay safe integers; a peer's rev at the limit ties on `at` instead of overflowing.
   const at = Math.min(Math.max(Math.floor(now), clock.last + 1), Number.MAX_SAFE_INTEGER);

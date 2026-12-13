@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - SHA-256 asset IDs match the server asset store.
+// oxlint-disable effecttsgo/node-builtin-import -- SHA-256 asset IDs match the server asset store.
 // Boards for the render benchmark: frames laid out on a grid, each holding a grid of children, so
 // a fitted view shows every node and a zoomed one shows a few frames. Deterministic per case.
 import * as NodeCrypto from "node:crypto";
