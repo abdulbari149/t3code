@@ -38,7 +38,12 @@ const storeIn = (baseDir: string) =>
   DesignBoardStore.layer.pipe(
     Layer.provide(ServerConfig.layerTest(process.cwd(), baseDir)),
     Layer.provide(
-      Layer.mock(ProjectService)({
+      Layer.succeed(ProjectService, {
+        create: () => Effect.die("unused"),
+        bootstrap: () => Effect.die("unused"),
+        update: () => Effect.die("unused"),
+        finishClone: () => Effect.die("unused"),
+        delete: () => Effect.die("unused"),
         getById: (id) =>
           Effect.succeedSome({
             id,
@@ -50,10 +55,25 @@ const storeIn = (baseDir: string) =>
             updatedAt: "2026-12-01T00:00:00.000Z",
             deletedAt: null,
           }),
+        getByWorkspaceRoot: () => Effect.die("unused"),
+        workspaceScanDirectory: () => Effect.die("unused"),
+        snapshot: Effect.die("unused"),
+        listPage: () => Effect.die("unused"),
+        getShell: () => Effect.die("unused"),
+        listShells: () => Effect.die("unused"),
+        topologyRevision: Effect.succeed(0),
       }),
     ),
     Layer.provide(
-      Layer.mock(ProjectEnrichmentService)({ readRepositoryIdentity: () => Effect.succeed(null) }),
+      Layer.succeed(ProjectEnrichmentService, {
+        peek: () => Effect.die("unused"),
+        request: () => Effect.die("unused"),
+        getAvailable: () => Effect.die("unused"),
+        readRepositoryIdentity: () => Effect.succeed(null),
+        invalidate: () => Effect.die("unused"),
+        refreshRepositoryIdentity: () => Effect.die("unused"),
+        subscribeChanges: Effect.die("unused"),
+      }),
     ),
   );
 

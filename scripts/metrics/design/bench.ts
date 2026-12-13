@@ -4,7 +4,7 @@
 //   node scripts/metrics/design/bench.ts [--large] [--json out.json] [--compare base.json]
 //
 // `--large` adds 50k nodes (beyond DESIGN_BOARD_MAX_NODES, for headroom).
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalConsole:off - a plain synchronous Node microbenchmark.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-console -- a plain synchronous Node microbenchmark.
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
