@@ -355,6 +355,7 @@ const make = Effect.gen(function* () {
         Effect.sleep(PERSIST_DELAY).pipe(
           Effect.andThen(save(board)),
           Effect.tapError((error) => Effect.logError("Failed to save a design board.", error)),
+          // oxlint-disable-next-line t3code/no-unbounded-retry -- unsaved edits live only in memory; the capped backoff runs until the saves fiber set closes
           Effect.retry(SAVE_RETRY),
           Effect.andThen(
             Effect.suspend(() => {

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalConsole:off globalTimers:off globalFetch:off - standalone Promise-based Playwright profiling harness.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-console, effecttsgo/global-timers, effecttsgo/global-fetch -- standalone Promise-based Playwright profiling harness.
 // Uses an isolated server and real Chromium to measure nested boards and image-heavy canvases.
 // Compare profiling runs only with other profiling runs: tracing changes frame timings.
 import * as NodeChildProcess from "node:child_process";

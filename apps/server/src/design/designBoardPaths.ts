@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Synchronous digests for path names and asset ids.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Synchronous digests for path names and asset ids.
 import * as NodeCrypto from "node:crypto";
 
 import type { DesignAsset } from "@t3tools/contracts";
