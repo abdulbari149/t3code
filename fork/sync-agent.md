@@ -29,3 +29,13 @@ The owner reads the report on Discord and answers **in this T3 Code thread**. Wh
    - **Highlights**: 3–8 plain-language bullets on what upstream changed that matters to the owner: new features, breaking changes, and anything touching design boards, providers, or the areas the fork changes. Link each PR.
    - **All upstream PRs**: paste the upstream report list.
 6. Run `fork/sync.sh notify ~/.config/t3code-fork-sync/report.md`. Then reply in this thread with the same report.
+
+## Where the fork hooks into upstream
+
+Almost all fork code lives in its own `design` files and folders, which upstream never touches. Conflicts and check failures come from the small hooks in upstream-owned files. Re-add these on top of upstream's new shape rather than keeping the old shape:
+
+- **Server RPC and assets**: design board handlers in `apps/server/src/ws.ts` (in the catch-all group since upstream split handlers by domain in #56170), `DesignBoardStore.layer` in `server.ts` and in the test/benchmark layers (`provider/AgentContextBudget.test.ts`, `benchmarks/WireTransferBenchmarkLayers.integration.ts`), the `design-board-assets` tag in `assets/AssetAccess.ts`, plus entries in `auth/RpcAuthorization.ts`, `observability/RpcInstrumentation.ts`, and `mcp/McpHttpServer.ts`.
+- **Contracts**: `packages/contracts/src/{rpc,assets,clientRpcPermissions,keybindings,index}.ts`.
+- **Web UI**: the right panel (`RightPanelTabs.tsx`, `RightPanelSurfaceContent.tsx`, `useRightPanelActions.ts`, `rightPanelStore.ts`), `CommandPalette.tsx`, shortcuts (`shortcuts/dispatcher.ts`, `lib/keyshortcutClaims.ts`, `useChatShortcuts.ts`, `KeybindingsSettings.logic.ts`), and `lib/imageCompression*.ts`.
+- **i18n**: design strings use whatever message API upstream uses now (in 2026-12 it is gt-react's `useMessages()` / `getMessages()`; the old `m()` helper is gone).
+- **Generated**: `agentContextBudget.json` grows by the design MCP tools (about 444 bytes). Take upstream's version and re-measure.
