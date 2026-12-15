@@ -1,6 +1,7 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import type { DesignChangeSet, DesignNode } from "@t3tools/contracts";
+import { CommandId, ProjectId, type DesignChangeSet, type DesignNode } from "@t3tools/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -9,10 +10,16 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import * as ServerConfig from "../config.ts";
-import { ProjectEnrichmentService } from "../project/ProjectEnrichmentService.ts";
-import { ProjectService } from "../project/ProjectService.ts";
 import * as DesignBoardStore from "./DesignBoardStore.ts";
+import * as ServerConfig from "../config.ts";
+import * as RuntimeLayer from "../orchestration-v2/runtimeLayer.ts";
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as ProjectEnrichmentService from "../project/ProjectEnrichmentService.ts";
+import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
+import * as ProjectService from "../project/ProjectService.ts";
+import * as ServerSettings from "../serverSettings.ts";
+import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
+import { repositoryIdentityResolverTestLayer } from "../../testkit/PullRequestFixtures.ts";
 
 const rect = (id: string, at: number, x = 0): DesignNode => ({
   id,
@@ -34,48 +41,43 @@ const changes = (partial: Partial<DesignChangeSet>): DesignChangeSet => ({
   ...partial,
 });
 
-const storeIn = (baseDir: string) =>
-  DesignBoardStore.layer.pipe(
-    Layer.provide(ServerConfig.layerTest(process.cwd(), baseDir)),
-    Layer.provide(
-      Layer.succeed(ProjectService, {
-        create: () => Effect.die("unused"),
-        bootstrap: () => Effect.die("unused"),
-        update: () => Effect.die("unused"),
-        finishClone: () => Effect.die("unused"),
-        delete: () => Effect.die("unused"),
-        getById: (id) =>
-          Effect.succeedSome({
-            id,
-            title: "App",
-            workspaceRoot: "/workspace/app",
-            defaultModelSelection: null,
-            scripts: [],
-            createdAt: "2026-12-01T00:00:00.000Z",
-            updatedAt: "2026-12-01T00:00:00.000Z",
-            deletedAt: null,
-          }),
-        getByWorkspaceRoot: () => Effect.die("unused"),
-        workspaceScanDirectory: () => Effect.die("unused"),
-        snapshot: Effect.die("unused"),
-        listPage: () => Effect.die("unused"),
-        getShell: () => Effect.die("unused"),
-        listShells: () => Effect.die("unused"),
-        topologyRevision: Effect.succeed(0),
+const layerProjects = (baseDir: string) =>
+  RuntimeLayer.layerProjectService.pipe(
+    Layer.provideMerge(ProjectEnrichmentService.layer),
+    Layer.provideMerge(
+      Layer.succeed(WorkspacePaths.WorkspacePaths, {
+        normalizeWorkspaceRoot: (workspaceRoot) => Effect.succeed(workspaceRoot),
+        resolveRelativePathWithinRoot: ({ workspaceRoot, relativePath }) =>
+          Effect.succeed({ absolutePath: `${workspaceRoot}/${relativePath}`, relativePath }),
       }),
     ),
-    Layer.provide(
-      Layer.succeed(ProjectEnrichmentService, {
-        peek: () => Effect.die("unused"),
-        request: () => Effect.die("unused"),
-        getAvailable: () => Effect.die("unused"),
-        readRepositoryIdentity: () => Effect.succeed(null),
-        invalidate: () => Effect.die("unused"),
-        refreshRepositoryIdentity: () => Effect.die("unused"),
-        subscribeChanges: Effect.die("unused"),
+    Layer.provideMerge(repositoryIdentityResolverTestLayer(() => Effect.succeed(null))),
+    Layer.provideMerge(
+      Layer.succeed(ProjectFaviconResolver.ProjectFaviconResolver, {
+        invalidate: () => Effect.void,
+        resolvePath: () => Effect.succeed(null),
       }),
     ),
+    Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
+    Layer.provideMerge(ServerSettings.layerTest()),
+    Layer.provideMerge(ServerConfig.layerTest(process.cwd(), baseDir)),
+    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   );
+
+const layerProjectOne = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const projects = yield* ProjectService.ProjectService;
+    yield* projects.create({
+      commandId: CommandId.make("command:project:create"),
+      projectId: ProjectId.make("project-1"),
+      title: "App",
+      workspaceRoot: "/workspace/app",
+    });
+  }).pipe(Effect.orDie),
+);
+
+const storeIn = (baseDir: string) =>
+  Layer.merge(DesignBoardStore.layer, layerProjectOne).pipe(Layer.provide(layerProjects(baseDir)));
 
 describe("DesignBoardStore", () => {
   it.effect("keeps accepted edits across a restart and pulls only newer records", () =>
