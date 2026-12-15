@@ -18,10 +18,9 @@ import {
   mergeDesignChangesInto,
 } from "@t3tools/shared/designBoard";
 
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 
 import { connectionAtomRuntime } from "~/connection/runtime";
-import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 
 import { toastManager } from "../ui/toast";
@@ -131,6 +130,7 @@ export class DesignBoardClient {
     );
     if (opened._tag === "Failure") {
       if (isAtomCommandInterrupted(opened)) return;
+      const m = await getMessages();
       this.set({
         status: "error",
         message:
@@ -202,6 +202,7 @@ export class DesignBoardClient {
       // Retrying a batch the server keeps refusing would hold back every later edit forever.
       this.rejections = 0;
       this.ack(changes);
+      const m = await getMessages();
       toastManager.add({
         type: "error",
         title: m(msg("Some design changes were not saved")),
@@ -250,6 +251,7 @@ export class DesignBoardClient {
   }
 
   async putAsset(file: File): Promise<DesignAsset | { readonly error: string }> {
+    const m = await getMessages();
     const doc = this.doc;
     if (!doc) return { error: m(msg("The design board is still opening.")) };
     const mimeType = file.type;
