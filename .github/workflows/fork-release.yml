@@ -18,7 +18,7 @@ on:
         type: boolean
         default: false
       linux:
-        description: Linux x64 (.AppImage and .deb)
+        description: Linux x64 (.AppImage)
         type: boolean
         default: false
 
@@ -180,7 +180,7 @@ jobs:
             echo
             echo "- **Windows**: run the \`.exe\`. SmartScreen warns because it is unsigned: click *More info* → *Run anyway*."
             echo "- **macOS**: open the \`.dmg\` and drag T3 Code to Applications, then run \`xattr -cr /Applications/T3\\ Code*.app\` once (the app is unsigned)."
-            echo "- **Linux**: \`chmod +x T3-Code-*.AppImage && ./T3-Code-*.AppImage\`, or \`sudo apt install ./T3-Code-*.deb\`."
+            echo "- **Linux**: \`chmod +x T3-Code-*.AppImage && ./T3-Code-*.AppImage\`."
             [[ "$BUILD_RESULT" == success ]] || echo -e "\n> Some platforms failed to build; see the workflow run."
           } > notes.md
           gh release create "v$VERSION" "${assets[@]}" \
