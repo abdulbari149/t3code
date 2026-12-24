@@ -5,7 +5,7 @@ import type {
   DesignPage,
   DesignRev,
   DesignTombstone,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/designBoard";
 import { compareDesignOrder, nextRev, type DesignClock } from "@t3tools/shared/designBoard";
 
 import { childKey, type DesignDoc, type DesignReader } from "./doc";

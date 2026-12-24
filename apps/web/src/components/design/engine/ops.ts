@@ -12,7 +12,7 @@ import {
   type DesignNode,
   type DesignNodeType,
   type DesignPage,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/designBoard";
 import { emptyDesignChangeSet, type DesignClock } from "@t3tools/shared/designBoard";
 
 import {

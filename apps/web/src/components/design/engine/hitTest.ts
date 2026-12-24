@@ -1,4 +1,4 @@
-import type { DesignNode } from "@t3tools/contracts";
+import type { DesignNode } from "@t3tools/contracts/designBoard";
 
 import { worldMatrix, type DesignReader } from "./doc";
 import {

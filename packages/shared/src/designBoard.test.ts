@@ -1,4 +1,4 @@
-import type { DesignChangeSet, DesignNode, DesignPage } from "@t3tools/contracts";
+import type { DesignChangeSet, DesignNode, DesignPage } from "@t3tools/contracts/designBoard";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

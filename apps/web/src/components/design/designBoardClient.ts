@@ -9,7 +9,8 @@ import {
   createDesignBoardEnvironmentAtoms,
   DESIGN_BOARD_PULL_CLIENT_ID,
 } from "@t3tools/client-runtime/state/design-boards";
-import { type DesignAsset, type DesignChangeSet, type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DesignAsset, DesignChangeSet } from "@t3tools/contracts/designBoard";
 import {
   designRecordsOf,
   emptyDesignChangeSet,

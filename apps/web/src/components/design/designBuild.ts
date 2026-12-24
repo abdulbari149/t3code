@@ -1,4 +1,5 @@
-import type { DesignNode, DesignPage, ScopedThreadRef } from "@t3tools/contracts";
+import type { DesignNode, DesignPage } from "@t3tools/contracts/designBoard";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 
 import {

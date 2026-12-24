@@ -1,4 +1,4 @@
-import type { DesignNode, DesignNodeType } from "@t3tools/contracts";
+import type { DesignNode, DesignNodeType } from "@t3tools/contracts/designBoard";
 
 import type { DesignNodePatch } from "./engine";
 

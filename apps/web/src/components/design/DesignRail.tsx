@@ -1,4 +1,4 @@
-import type { DesignNode, DesignPage } from "@t3tools/contracts";
+import type { DesignNode, DesignPage } from "@t3tools/contracts/designBoard";
 import { LegendList } from "@legendapp/list/react";
 import { useGT, useMessages } from "gt-react";
 import {

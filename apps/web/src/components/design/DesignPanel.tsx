@@ -1,10 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import type {
-  DesignChangeSet,
-  DesignNode,
-  EnvironmentId,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { DesignChangeSet, DesignNode } from "@t3tools/contracts/designBoard";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   designRecordsOf,
   emptyDesignChangeSet,

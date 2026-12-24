@@ -3,7 +3,7 @@ import type {
   DesignChangeSet,
   DesignNode,
   DesignPage,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/designBoard";
 import {
   compareDesignOrder,
   effectiveDesignParents,

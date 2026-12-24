@@ -3,7 +3,7 @@
 // a fitted view shows every node and a zoomed one shows a few frames. Deterministic per case.
 import * as NodeCrypto from "node:crypto";
 
-import type { DesignAsset, DesignBoardDocument, DesignNode } from "@t3tools/contracts";
+import type { DesignAsset, DesignBoardDocument, DesignNode } from "@t3tools/contracts/designBoard";
 import sharp from "sharp";
 
 export const RENDER_PAGE = "page-default";

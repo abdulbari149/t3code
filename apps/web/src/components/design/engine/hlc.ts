@@ -1,4 +1,4 @@
-import type { DesignChangeSet } from "@t3tools/contracts";
+import type { DesignChangeSet } from "@t3tools/contracts/designBoard";
 import { observeRev } from "@t3tools/shared/designBoard";
 import type { DesignClock } from "@t3tools/shared/designBoard";
 

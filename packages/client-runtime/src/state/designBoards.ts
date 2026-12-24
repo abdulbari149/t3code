@@ -1,10 +1,10 @@
-import {
-  type DesignAsset,
-  type DesignBoardStreamEvent,
-  type DesignChangeSet,
-  type EnvironmentId,
-  WS_METHODS,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  DesignAsset,
+  DesignBoardStreamEvent,
+  DesignChangeSet,
+} from "@t3tools/contracts/designBoard";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import {
   designRecordsOf,
   emptyDesignChangeSet,
@@ -19,7 +19,8 @@ import * as Exit from "effect/Exit";
 import * as Queue from "effect/Queue";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
-import type { Atom, AtomRegistry } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import type * as EnvironmentRegistry from "../connection/registry.ts";
 import { subscribe } from "../rpc/client.ts";

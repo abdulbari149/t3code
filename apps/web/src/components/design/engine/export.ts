@@ -1,4 +1,9 @@
-import type { DesignEffect, DesignNode, DesignPaint, DesignStroke } from "@t3tools/contracts";
+import type {
+  DesignEffect,
+  DesignNode,
+  DesignPaint,
+  DesignStroke,
+} from "@t3tools/contracts/designBoard";
 
 import { descendants, type DesignReader } from "./doc";
 import { nodeLocalMatrix } from "./geometry";

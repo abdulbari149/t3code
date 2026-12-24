@@ -1,4 +1,4 @@
-import type { DesignFont, DesignNode } from "@t3tools/contracts";
+import type { DesignFont, DesignNode } from "@t3tools/contracts/designBoard";
 
 export interface DesignFontOption {
   /** Stored in `font.family`. */
