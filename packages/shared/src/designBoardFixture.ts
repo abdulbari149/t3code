@@ -1,4 +1,9 @@
-import type { DesignAsset, DesignBoardDocument, DesignNode, DesignPage } from "@t3tools/contracts";
+import type {
+  DesignAsset,
+  DesignBoardDocument,
+  DesignNode,
+  DesignPage,
+} from "@t3tools/contracts/designBoard";
 
 /**
  * Seeded design boards for benchmarks and tests: ids are `n<index>` and revs are fixed, so one

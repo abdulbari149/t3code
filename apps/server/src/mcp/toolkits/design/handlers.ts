@@ -1,4 +1,5 @@
-import { type DesignNode, OrchestratorMcpFailure } from "@t3tools/contracts";
+import type { DesignNode } from "@t3tools/contracts/designBoard";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import { compareDesignOrder, effectiveDesignParents } from "@t3tools/shared/designBoard";
 import {
   applyMatrix,

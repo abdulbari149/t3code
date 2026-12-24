@@ -1,4 +1,4 @@
-import type { DesignAsset, DesignNode } from "@t3tools/contracts";
+import type { DesignAsset, DesignNode } from "@t3tools/contracts/designBoard";
 import { emptyDesignChangeSet } from "@t3tools/shared/designBoard";
 
 import { absoluteBox, ancestors, descendants, worldMatrix, type DesignDoc } from "./doc";

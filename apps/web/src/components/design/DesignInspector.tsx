@@ -5,7 +5,7 @@ import type {
   DesignPaint,
   DesignStackLayout,
   DesignStroke,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/designBoard";
 import { part, plural, select, useGT, useMessages } from "gt-react";
 import {
   AlignCenterHorizontalIcon,

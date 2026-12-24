@@ -1,3 +1,4 @@
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   DESIGN_ASSET_MAX_BYTES,
   DESIGN_BOARD_MAX_NODES,
@@ -8,9 +9,8 @@ import {
   type DesignBoardStreamEvent,
   type DesignChangeSet,
   type DesignPage,
-  ProjectId,
-  repositoryGroupingKeyOf,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/designBoard";
+import { repositoryGroupingKeyOf } from "@t3tools/contracts/environment";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import {
   designRecordsOf,

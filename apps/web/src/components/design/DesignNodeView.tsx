@@ -1,10 +1,10 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   DesignEffect,
   DesignNode,
   DesignPaint,
   DesignStroke,
-  EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/designBoard";
 import {
   createContext,
   use,

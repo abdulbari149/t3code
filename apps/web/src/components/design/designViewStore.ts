@@ -1,4 +1,4 @@
-import type { DesignChangeSet, DesignNode } from "@t3tools/contracts";
+import type { DesignChangeSet, DesignNode } from "@t3tools/contracts/designBoard";
 import { useSyncExternalStore } from "react";
 
 import {

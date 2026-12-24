@@ -10,7 +10,11 @@ import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 
-import type { DesignBoardDocument, DesignChangeSet, DesignNode } from "@t3tools/contracts";
+import type {
+  DesignBoardDocument,
+  DesignChangeSet,
+  DesignNode,
+} from "@t3tools/contracts/designBoard";
 import {
   DESIGN_FIXTURE_PAGE as PAGE,
   makeDesignBoardFixture,

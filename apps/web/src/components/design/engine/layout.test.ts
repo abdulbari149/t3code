@@ -1,4 +1,4 @@
-import type { DesignStackLayout } from "@t3tools/contracts";
+import type { DesignStackLayout } from "@t3tools/contracts/designBoard";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { DesignDraft } from "./draft";

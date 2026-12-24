@@ -1,4 +1,4 @@
-import type { DesignChangeSet, DesignNode } from "@t3tools/contracts";
+import type { DesignChangeSet, DesignNode } from "@t3tools/contracts/designBoard";
 import { emptyDesignChangeSet } from "@t3tools/shared/designBoard";
 import { useGT, useMessages } from "gt-react";
 import {

@@ -1,4 +1,4 @@
-import type { DesignNode, DesignStackLayout } from "@t3tools/contracts";
+import type { DesignNode, DesignStackLayout } from "@t3tools/contracts/designBoard";
 
 import { ancestors } from "./doc";
 import type { DesignDraft } from "./draft";

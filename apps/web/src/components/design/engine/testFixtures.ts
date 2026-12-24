@@ -1,4 +1,4 @@
-import type { DesignNode } from "@t3tools/contracts";
+import type { DesignNode } from "@t3tools/contracts/designBoard";
 import { makeDesignClock } from "@t3tools/shared/designBoard";
 
 import { applyChanges, createDesignDoc, type DesignDoc } from "./doc";

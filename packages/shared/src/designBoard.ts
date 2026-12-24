@@ -5,7 +5,7 @@ import type {
   DesignPage,
   DesignRev,
   DesignTombstone,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/designBoard";
 
 /** Hybrid logical clock: the newest `rev.at` this replica has stamped or seen. */
 export interface DesignClock {

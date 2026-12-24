@@ -1,4 +1,4 @@
-import type { DesignChangeSet, DesignNode, DesignPage } from "@t3tools/contracts";
+import type { DesignChangeSet, DesignNode, DesignPage } from "@t3tools/contracts/designBoard";
 import { isEmptyDesignChangeSet, type DesignClock } from "@t3tools/shared/designBoard";
 
 import type { DesignDoc } from "./doc";

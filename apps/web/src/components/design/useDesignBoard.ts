@@ -1,6 +1,7 @@
 import { isAtomCommandInterrupted, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { DesignBoardSyncStatus } from "@t3tools/client-runtime/state/design-boards";
-import { type EnvironmentId, repositoryGroupingKeyOf } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { repositoryGroupingKeyOf } from "@t3tools/contracts/environment";
 import * as Schema from "effect/Schema";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
